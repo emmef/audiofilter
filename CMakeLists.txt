@@ -1,0 +1,47 @@
+cmake_minimum_required(VERSION 4.4)
+project("audiofilter" VERSION 0.0.1 DESCRIPTION "Audio filter utilities header library (C++26)" LANGUAGES CXX )
+
+set(CMAKE_CXX_STANDARD 26)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+
+# Define the interface (header-only) library
+
+add_library(${PROJECT_NAME} INTERFACE)
+target_compile_features(${PROJECT_NAME} INTERFACE cxx_std_26)
+target_include_directories(${PROJECT_NAME} INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/src/include/
+        TYPE INCLUDE)
+
+# CMake package manager
+set(myLibTargets ${PROJECT_NAME}Targets)
+install(TARGETS ${PROJECT_NAME} EXPORT ${myLibTargets})
+install(EXPORT ${myLibTargets}
+        NAMESPACE ${PROJECT_NAME}::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
+
+# Package config
+configure_file(pkg-config/${PROJECT_NAME}.pc.in ${PROJECT_NAME}.pc @ONLY)
+install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.pc DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/pkgconfig)
+
+
+# Define headers
+set(PROJECT_HEADERS src/include/audiofilter/iir/Coefficients.h)
+
+# Test target
+
+find_package(Catch2 3 QUIET)
+
+set(TEST_SOURCES reference/iir/bwhp.c reference/iir/bwlp.c reference/iir/liir.c)
+set(TEST_ALL ${PROJECT_HEADERS} ${TEST_SOURCES})
+
+if (Catch2_FOUND)
+    # Create unit tests. This executable will not be installed.
+    set(TEST_PROJECT "test")
+    add_executable(${TEST_PROJECT} src/test/test.cpp ${TEST_ALL})
+    target_include_directories(${TEST_PROJECT} BEFORE PRIVATE src/include)
+    target_compile_features(${TEST_PROJECT} PUBLIC cxx_std_26)
+    target_link_libraries(${TEST_PROJECT} PRIVATE Catch2::Catch2WithMain stdc++ m)
+endif()
