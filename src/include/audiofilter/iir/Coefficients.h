@@ -167,28 +167,6 @@ public:
 };
 
 /**
- * Describes an infinite response or "recursive" filter with the given
- * <code>ORDER</code>.
- *
- * Given <code>x</code> as input, <code>y</code> as output,
- * <code>X</code> as input coefficients, <code>Y</code> as output coefficients,
- * and <code>n</code> as the current sample:
- * <code>
- * y[n] = X[0]*x[n]
- *        + (X[1]*x[n-1] + ... + X[O]*x[n-ORDER])
- *        + (Y[1]*y[n-1] + ... + Y[O]*y[n-ORDER]);
- * </code>
- * @tparam Coefficient the type of coefficient, which must be floating point.
- * @tparam ORDER the filter order.
- * @tparam setMode describes how setting values behaves.
- * @tparam getMode describes how getting values behaves.
- */
-template <typename Coefficient, unsigned ORDER,
-          AccessMode setMode = AccessMode::THROW,
-          AccessMode getMode = AccessMode::CHECKED>
-class BaseCoefficients;
-
-/**
  * Describes history samples for an infinite response or "recursive" filter of
  * order <code>O</code>.
  *
@@ -199,157 +177,6 @@ class BaseCoefficients;
  * @tparam setMode describes how setting values behaves.
  * @tparam getMode describes how getting values behaves.
  */
-template <typename Sample, unsigned O, AccessMode setMode = AccessMode::CHECKED,
-          AccessMode getMode = AccessMode::CHECKED>
-class BaseHistory;
-
-class Filter {
-public:
-  /**
-   * Filters a single input, using the history of inputs and outputs for the
-   * recursive filter. The histories will be updated with the most recent
-   * values where element zero is the most recent element.
-   * @tparam S The type of sample for inputs and outputs.
-   * @param coefficients The filter coefficients.
-   * @param history The filter history.
-   * @param input The input to filter.
-   * @return The filtered value.
-   */
-  template <typename S, typename Coefficient, unsigned O, AccessMode set1,
-            AccessMode get1, AccessMode set2, AccessMode get2>
-  static S filter_single(
-      const BaseCoefficients<Coefficient, O, set1, get1> &coefficients,
-      BaseHistory<S, O, set2, get2> &history, const S &input);
-
-  /**
-   * Filters \c count samples of an array of input samples to an array of output
-   * samples, both of (at least) length (\c count + \c order).
-   *
-   * The first processed input and corresponding output sample
-   * are at offset \c order, working upwards to (\c count + \c order - 1).
-   * Samples in the offset range zero to (\c order - 1) are "history"
-   * and are involved in filtering.
-   *
-   * @tparam S The input and output sample type.
-   * @tparam C Coefficients value type.
-   * @tparam O The filter order, inferred by the filter coefficients.
-   * @tparam set1 How write to coefficients behaves, inferred from coefficients,
-   * not used.
-   * @tparam get1 How read to coefficients behaves,inferred from coefficients.
-   * @param coefficients The filter coefficients.
-   * @param count The number of samples to filter.
-   * @param in An array of input samples that is at least count + the filter
-   * order long.
-   * @param out An array of output samples that is at least count + the filter
-   * order long.
-   */
-  template <typename S, typename C, unsigned O, AccessMode set1,
-            AccessMode get1>
-  static void
-  filter_forward(const BaseCoefficients<C, O, set1, get1> &coefficients,
-                 size_t count, S *__restrict in, S *__restrict out);
-
-  /**
-   * Prepares the inputs and outputs buffers, filtered by \c filter_forward(),
-   * for the next iteration.
-   *
-   * The next iteration must place \c count new input samples
-   * at offset \c order, before invoking \c filter_forward() again.
-   *
-   * Preparation moves the “most recent” samples in the range \c count to (\c
-   * count + \c order - 1) to offset \c zero.
-   *
-   * @tparam S The input and output sample type.
-   * @tparam C Coefficients value type.
-   * @tparam O The filter order, inferred by the filter coefficients.
-   * @tparam set1 How write to coefficients behaves, inferred from coefficients,
-   * not used.
-   * @tparam get1 How read to coefficients behaves,inferred from coefficients.
-   * @param coefficients The filter coefficients.
-   * @param count The number of samples to filter.
-   * @param in An array of input samples that is at least count + the filter
-   * order long.
-   * @param out An array of output samples that is at least count + the filter
-   * order long.
-   */
-  template <typename S, typename C, unsigned O, AccessMode set1,
-            AccessMode get1>
-  static void
-  filter_forward_next(const BaseCoefficients<C, O, set1, get1> &coefficients,
-                      size_t count, S *__restrict in, S *__restrict out);
-
-  /**
-   * Filters, backwards in time, \c count samples of an array of input samples
-   * to an array of output samples, both of (at least) length (\c count + \c
-   * order).
-   *
-   * The first processed input and corresponding output samples are at offset
-   * (\c count - 1), working backwards to offset zero.
-   * Samples in the range (\c count) to (\c count + \c order) are "history"
-   * and are involved in filtering.
-   *
-   * @tparam S The input and output sample type.
-   * @tparam C Coefficients value type.
-   * @tparam O The filter order, inferred by the filter coefficients.
-   * @tparam set1 How write to coefficients behaves, inferred from coefficients,
-   * not used.
-   * @tparam get1 How read to coefficients behaves,inferred from coefficients.
-   * @param coefficients The filter coefficients.
-   * @param count The number of samples to filter.
-   * @param in An array of input samples that is at least count + the filter
-   * order long.
-   * @param out An array of output samples that is at least count + the filter
-   * order long.
-   */
-  template <typename S, typename C, unsigned O, AccessMode set1,
-            AccessMode get1>
-  static void
-  filter_backward(const BaseCoefficients<C, O, set1, get1> &coefficients,
-                  size_t count, S *__restrict in, S *__restrict out);
-
-  /**
-   * Prepares the inputs and outputs buffers, filtered by \c filter_backward(),
-   * for the next iteration.
-   *
-   * The next iteration must place \c count new input samples
-   * at offset zero, before invoking \c filter_forward() again.
-   *
-   * Preparation moves the “most recent” samples in the range zero to (\c order
-   * - 1) to offset \c count.
-   *
-   * @tparam S The input and output sample type.
-   * @tparam C Coefficients value type.
-   * @tparam O The filter order, inferred by the filter coefficients.
-   * @tparam set1 How write to coefficients behaves, inferred from coefficients,
-   * not used.
-   * @tparam get1 How read to coefficients behaves,inferred from coefficients.
-   * @param coefficients The filter coefficients.
-   * @param count The number of samples to filter.
-   * @param in An array of input samples that is at least count + the filter
-   * order long.
-   * @param out An array of output samples that is at least count + the filter
-   * order long.
-   */
-  template <typename S, typename C, unsigned O, AccessMode set1,
-            AccessMode get1>
-  static void
-  filter_backward_next(const BaseCoefficients<C, O, set1, get1> &coefficients,
-                       size_t count, S *__restrict in, S *__restrict out);
-
-  template <typename S, typename Coefficient, unsigned O, AccessMode set1,
-            AccessMode get1, AccessMode set2, AccessMode get2>
-    requires(O == 2)
-  static void
-  biquad_single(const BaseCoefficients<Coefficient, O, set1, get1> &c,
-                BaseHistory<S, 2, set2, get2> &h, const S &x, S &y);
-
-  template <typename S, typename Coefficient, unsigned O, AccessMode set1,
-            AccessMode get1, AccessMode set2, AccessMode get2>
-    requires(O == 2)
-  static S biquad_get(const BaseCoefficients<Coefficient, O, set1, get1> &c,
-                      BaseHistory<S, 2, set2, get2> &h, const S &x);
-};
-
 template <typename Sample, unsigned O, AccessMode setMode, AccessMode getMode>
 class BaseHistory
     : public OrderBasedContainer<Sample, O, OrderMetrics<O>::HISTORY, setMode,
@@ -393,6 +220,23 @@ public:
   }
 };
 
+/**
+ * Describes an infinite response or "recursive" filter with the given
+ * <code>ORDER</code>.
+ *
+ * Given <code>x</code> as input, <code>y</code> as output,
+ * <code>X</code> as input coefficients, <code>Y</code> as output coefficients,
+ * and <code>n</code> as the current sample:
+ * <code>
+ * y[n] = X[0]*x[n]
+ *        + (X[1]*x[n-1] + ... + X[O]*x[n-ORDER])
+ *        + (Y[1]*y[n-1] + ... + Y[O]*y[n-ORDER]);
+ * </code>
+ * @tparam Coefficient the type of coefficient, which must be floating point.
+ * @tparam O the filter order.
+ * @tparam setMode describes how setting values behaves.
+ * @tparam getMode describes how getting values behaves.
+ */
 template <typename Coefficient, unsigned O, AccessMode setMode,
           AccessMode getMode>
 class BaseCoefficients
@@ -420,32 +264,167 @@ public:
     return *this;
   }
 
+  /**
+   * Filters a single input, using the history of inputs and outputs for the
+   * recursive filter. The histories will be updated with the most recent
+   * values where element zero is the most recent element.
+   *
+   * @tparam S The type of sample for inputs and outputs.
+   * @param history The filter history.
+   * @param input The input to filter.
+   * @return The filtered value.
+   */
   template <typename S, AccessMode set1, AccessMode get1>
-  S filter_single(BaseHistory<S, O, set1, get1> &history, const S &input) {
-    return Filter::filter_single(*this, history, input);
+  S filter_single(BaseHistory<S, O, set1, get1> &history, const S &input) const {
+    S Y = 0;
+    S xN0 = input;
+    S yN0 = 0.0;
+    size_t i, j;
+    for (i = 0, j = 1; i < O; i++, j++) {
+      const S xN1 = history.getX(i);
+      const S yN1 = history.getY(i);
+      history.setX(i, xN0);
+      xN0 = xN1;
+      history.setY(i, Y);
+      Y = yN1;
+      yN0 += xN1 * Super::getX(j) + yN1 * Super::getY(j);
+    }
+    yN0 += Super::getX(0) * input;
+
+    history.setY(0, yN0);
+
+    return yN0;
   }
 
+  /**
+   * Filters \c count samples of an array of input samples to an array of output
+   * samples, both of (at least) length (\c count + \c order).
+   *
+   * The first processed input and corresponding output sample
+   * are at offset \c order, working upwards to (\c count + \c order - 1).
+   * Samples in the offset range zero to (\c order - 1) are "history"
+   * and are involved in filtering.
+   *
+   * @tparam S The input and output sample type.
+   * @param count The number of samples to filter.
+   * @param in An array of input samples that is at least count + the filter
+   * order long.
+   * @param out An array of output samples that is at least count + the filter
+   * order long.
+   */
   template <typename S>
-  void filter_forward(const size_t count, S *__restrict in, S *__restrict out) {
-    Filter::filter_forward(*this, count, in, out);
+  void filter_forward(const size_t count, S *__restrict in, S *__restrict out) const {
+    constexpr auto ORDER = Super::order();
+    const size_t end = count + ORDER;
+    for (size_t n = ORDER; n < end; ++n) {
+      S yN = Super::getX(0) * in[n];
+      for (size_t j = 1; j <= ORDER; j++) {
+        yN += in[n - j] * Super::getX(j) + out[n - j] * Super::getY(j);
+      }
+      out[n] = yN;
+    }
   }
 
+  /**
+   * Prepares the inputs and outputs buffers, filtered by \c filter_forward(),
+   * for the next iteration.
+   *
+   * The next iteration must place \c count new input samples
+   * at offset \c order, before invoking \c filter_forward() again.
+   *
+   * Preparation moves the “most recent” samples in the range \c count to (\c
+   * count + \c order - 1) to offset \c zero.
+   *
+   * @tparam S The input and output sample type.
+   * @param count The number of samples to filter.
+   * @param in An array of input samples that is at least count + the filter
+   * order long.
+   * @param out An array of output samples that is at least count + the filter
+   * order long.
+   */
+  template <typename S>
+  static void filter_forward_next(size_t count, S *__restrict in,
+                                  S *__restrict out) {
+    constexpr auto ORDER = Super::order();
+    const size_t end = count + ORDER;
+    std::copy(in + count, in + end, in);
+    std::copy(out + count, out + end, out);
+  }
+
+  /**
+   * Filters, backwards in time, \c count samples of an array of input samples
+   * to an array of output samples, both of (at least) length (\c count + \c
+   * order).
+   *
+   * The first processed input and corresponding output samples are at offset
+   * (\c count - 1), working backwards to offset zero.
+   * Samples in the range (\c count) to (\c count + \c order) are "history"
+   * and are involved in filtering.
+   *
+   * @tparam S The input and output sample type.
+   * @param count The number of samples to filter.
+   * @param in An array of input samples that is at least count + the filter
+   * order long.
+   * @param out An array of output samples that is at least count + the filter
+   * order long.
+   */
   template <typename S>
   void filter_backward(const size_t count, S *__restrict in,
-                       S *__restrict out) {
-    Filter::filter_backward(*this, count, in, out);
+                       S *__restrict out) const {
+    constexpr auto ORDER = Super::order();
+
+    for (size_t n = count - 1, i = 0; i < count; --n, --i) {
+      S yN = Super::getX(0) * in[n];
+      for (size_t j = 1; j <= ORDER; j++) {
+        yN += in[n + j] * Super::getX(j) + out[n + j] * Super::getY(j);
+      }
+      out[n] = yN;
+    }
+  }
+
+  /**
+   * Prepares the inputs and outputs buffers, filtered by \c filter_backward(),
+   * for the next iteration.
+   *
+   * The next iteration must place \c count new input samples
+   * at offset zero, before invoking \c filter_forward() again.
+   *
+   * Preparation moves the “most recent” samples in the range zero to (\c order
+   * - 1) to offset \c count.
+   *
+   * @tparam S The input and output sample type.
+   * @param count The number of samples to filter.
+   * @param in An array of input samples that is at least count + the filter
+   * order long.
+   * @param out An array of output samples that is at least count + the filter
+   * order long.
+   */
+  template <typename S>
+  static void filter_backward_next(size_t count, S *__restrict in, S *__restrict out) {
+    constexpr auto ORDER = Super::order();
+    std::copy(in, in + ORDER, in + count);
+    std::copy(out, out + ORDER, out + count);
   }
 
   template <typename S, AccessMode set1, AccessMode get1>
     requires(O == 2)
   void biquad_single(BaseHistory<S, 2, set1, get1> &h, const S &x, S &y) const {
-    Filter::biquad_single(*this, h, x, y);
+    y = Super::getX(0) * x + //
+        Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
+        Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1);
+
+    h.push(x, y);
   }
 
   template <typename S, AccessMode set1, AccessMode get1>
     requires(O == 2)
   S biquad_get(BaseHistory<S, 2, set1, get1> &h, const S &x) const {
-    return Filter::biquad_get(*this, h, x);
+    h.setX(1,
+           Super::getX(0) * x + //
+               Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
+               Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1));
+    h.pushYInX2(x);
+    return h.getY(0);
   }
 };
 
@@ -457,104 +436,6 @@ template <typename Sample, unsigned O>
 using History =
     BaseHistory<Sample, O, AccessMode::UNCHECKED, AccessMode::UNCHECKED>;
 
-template <typename S, typename Coefficient, unsigned O, AccessMode set1,
-          AccessMode get1, AccessMode set2, AccessMode get2>
-S Filter::filter_single(
-    const BaseCoefficients<Coefficient, O, set1, get1> &coefficients,
-    BaseHistory<S, O, set2, get2> &history, const S &input) {
-  S Y = 0;
-  S xN0 = input;
-  S yN0 = 0.0;
-  size_t i, j;
-  for (i = 0, j = 1; i < O; i++, j++) {
-    const S xN1 = history.getX(i);
-    const S yN1 = history.getY(i);
-    history.setX(i, xN0);
-    xN0 = xN1;
-    history.setY(i, Y);
-    Y = yN1;
-    yN0 += xN1 * coefficients.getX(j) + yN1 * coefficients.getY(j);
-  }
-  yN0 += coefficients.getX(0) * input;
-
-  history.setY(0, yN0);
-
-  return yN0;
-}
-
-template <typename S, typename C, unsigned O, AccessMode set1, AccessMode get1>
-void Filter::filter_forward(
-    const BaseCoefficients<C, O, set1, get1> &coefficients, const size_t count,
-    S *__restrict in, S *__restrict out) {
-  constexpr auto ORDER = coefficients.order();
-  const size_t end = count + ORDER;
-  for (size_t n = ORDER; n < end; ++n) {
-    S yN = coefficients.getX(0) * in[n];
-    for (size_t j = 1; j <= ORDER; j++) {
-      yN +=
-          in[n - j] * coefficients.getX(j) + out[n - j] * coefficients.getY(j);
-    }
-    out[n] = yN;
-  }
-}
-
-template <typename S, typename C, unsigned O, AccessMode set1, AccessMode get1>
-void Filter::filter_forward_next(
-    const BaseCoefficients<C, O, set1, get1> &coefficients, size_t count,
-    S *__restrict in, S *__restrict out) {
-  constexpr auto ORDER = coefficients.order();
-  const size_t end = count + ORDER;
-  std::copy(in + count, in + end, in);
-  std::copy(out + count, out + end, out);
-}
-
-template <typename S, typename C, unsigned O, AccessMode set1, AccessMode get1>
-void Filter::filter_backward(
-    const BaseCoefficients<C, O, set1, get1> &coefficients, const size_t count,
-    S *__restrict in, S *__restrict out) {
-  constexpr auto ORDER = coefficients.order();
-
-  for (size_t n = count - 1, i = 0; i < count; --n, --i) {
-    S yN = coefficients.getX(0) * in[n];
-    for (size_t j = 1; j <= ORDER; j++) {
-      yN +=
-          in[n + j] * coefficients.getX(j) + out[n + j] * coefficients.getY(j);
-    }
-    out[n] = yN;
-  }
-}
-
-template <typename S, typename C, unsigned O, AccessMode set1, AccessMode get1>
-void Filter::filter_backward_next(
-    const BaseCoefficients<C, O, set1, get1> &coefficients, size_t count,
-    S *__restrict in, S *__restrict out) {
-  constexpr auto ORDER = coefficients.order();
-  std::copy(in, in + ORDER, in + count);
-  std::copy(out, out + ORDER, out + count);
-}
-
-template <typename S, typename Coefficient, unsigned O, AccessMode set1,
-          AccessMode get1, AccessMode set2, AccessMode get2>
-  requires(O == 2)
-void Filter::biquad_single(
-    const BaseCoefficients<Coefficient, O, set1, get1> &c,
-    BaseHistory<S, 2, set2, get2> &h, const S &x, S &y) {
-  y = c.getX(0) * x + c.getX(1) * h.getX(0) + c.getX(2) * h.getX(1) +
-      c.getY(1) * h.getY(0) + c.getY(2) * h.getY(1);
-
-  h.push(x, y);
-}
-
-template <typename S, typename Coefficient, unsigned O, AccessMode set1,
-          AccessMode get1, AccessMode set2, AccessMode get2>
-  requires(O == 2)
-S Filter::biquad_get(const BaseCoefficients<Coefficient, O, set1, get1> &c,
-                     BaseHistory<S, 2, set2, get2> &h, const S &x) {
-  h.setX(1, c.getX(0) * x + c.getX(1) * h.getX(0) + c.getX(2) * h.getX(1) +
-                c.getY(1) * h.getY(0) + c.getY(2) * h.getY(1));
-  h.pushYInX2(x);
-  return h.getY(0);
-}
 } // namespace audiofilter::iir
 
 #endif // AUDIOFILTER_IIR_M_COEFFICIENTS_H

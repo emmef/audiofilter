@@ -1,7 +1,7 @@
 //
 // Created by michel on 12/18/26.
 //
-
+#include <atomic>
 #include <array>
 #include <audiofilter/iir/Coefficients.h>
 #include <biquad/biquad.h>
@@ -13,10 +13,58 @@
 typedef audiofilter::iir::Coefficients<bq_t, 2> coefficients;
 typedef audiofilter::iir::History<bq_t, 2> history;
 typedef biquad filter;
+static constexpr bq_t ONE = 1.0;
+
+typedef bq_t (*filter_single_t)(const coefficients &c, history &h,
+                                const bq_t &in);
+
+static bq_t coefficients_single_default(const coefficients &c, history &h,
+                                        const bq_t &in) {
+  return c.filter_single(h, in);
+}
+
+static bq_t coefficients_single_biquad(const coefficients &c, history &h,
+                                       const bq_t &in) {
+  bq_t y = 0;
+  c.biquad_single(h, in, y);
+  return y;
+}
+
+static bq_t coefficients_single_biquad_get(const coefficients &c, history &h,
+                                           const bq_t &in) {
+  return c.biquad_get(h, in);
+}
 
 static constexpr double EPSILON = 1e-6;
 static constexpr size_t INPUT_SIZE = 192000;
-static std::array<bq_t, INPUT_SIZE> input;
+
+static const std::array<bq_t, INPUT_SIZE> &getRandomInput() {
+  static std::atomic_flag flag = ATOMIC_FLAG_INIT;
+  static std::array<bq_t, INPUT_SIZE> input;
+  static std::minstd_rand0 generator;
+  constexpr bq_t factor = 2.0f / static_cast<bq_t>(RAND_MAX);
+
+  if (!flag.test_and_set()) {
+    for (auto &x : input) {
+      x = factor * static_cast<bq_t>(generator()) - ONE;
+    }
+  }
+
+  return input;
+}
+
+static const std::array<bq_t, INPUT_SIZE> &getPulseInput() {
+  static std::atomic_flag flag = ATOMIC_FLAG_INIT;
+  static std::array<bq_t, INPUT_SIZE> input;
+
+  if (!flag.test_and_set()) {
+    input.fill(0);
+    input[0] = 1;
+  }
+
+  return input;
+}
+
 
 static void copyCoefficients(const filter &source, coefficients &coefficients) {
   coefficients.setX(0, source.b0);
@@ -26,59 +74,43 @@ static void copyCoefficients(const filter &source, coefficients &coefficients) {
   coefficients.setY(2, source.a2);
 }
 
-static void resetHistory(filter &filter) {
-  filter.x1 = 0;
-  filter.x2 = 0;
-  filter.y1 = 0;
-  filter.y2 = 0;
-}
-
-static bq_t nextRandom() {
-  static std::minstd_rand0 generator;
-  constexpr bq_t factor = 2.0 / RAND_MAX;
-  return factor * generator() - 1.0;
-}
-
-static filter generateFilter() {
-  filter f;
-  eq_set_params(&f, 7367.0, -3.0, 1.0, 96000);
-  return f;
-}
-
 static filter generateRandomFilter() {
-  std::array<bq_t, 5> generated;
-  generated.fill(0);
-  size_t i = 0;
-  do {
-    auto t = nextRandom();
-    if (std::fabs(t) >= 0.1 &&
-        std::find(generated.begin(), generated.end(), t) == generated.end()) {
-      generated[i] = t;
-      i++;
-    };
-  } while (i < generated.size());
+  constexpr bq_t factor = 2.0 / RAND_MAX;
+  static filter source;
+  static std::atomic_flag flag = ATOMIC_FLAG_INIT;
 
-  bq_t absSum = 0.0;
-  for (auto x : generated) {
-    absSum += std::fabs(x);
+  if (!flag.test_and_set()) {
+    static std::minstd_rand0 generator;
+    std::array<bq_t, 5> generated = {0};
+    generated.fill(0);
+    size_t i = 0;
+    do {
+      auto t = factor * static_cast<bq_t>(generator()) - ONE;
+      if (std::fabs(t) >= 0.1 &&
+          std::ranges::find(generated, t) == generated.end()) {
+        generated[i] = t;
+        i++;
+          };
+    } while (i < generated.size());
+
+    bq_t absSum = 0.0;
+    for (auto x : generated) {
+      absSum += std::fabs(x);
+    }
+    absSum = ONE / absSum;
+
+    source.a1 = absSum * generated[0];
+    source.a2 = absSum * generated[1];
+    source.b0 = absSum * generated[2];
+    source.b1 = absSum * generated[3];
+    source.b2 = absSum * generated[4];
+    source.x1 = 0;
+    source.x2 = 0;
+    source.y1 = 0;
+    source.y2 = 0;
   }
-  absSum = 1.0 / absSum;
 
-  filter f;
-  f.a1 = absSum * generated[0];
-  f.a2 = absSum * generated[1];
-  f.b0 = absSum * generated[2];
-  f.b1 = absSum * generated[3];
-  f.b2 = absSum * generated[4];
-
-  return f;
-}
-
-static const std::array<bq_t, INPUT_SIZE> &generateInput() {
-  for (auto &x : input) {
-    x = nextRandom();
-  }
-  return input;
+  return source;
 }
 
 static bool matchNumber(bq_t expected, bq_t actual, bq_t epsilon) {
@@ -91,52 +123,75 @@ static bool matchNumber(bq_t expected, bq_t actual, bq_t epsilon) {
 
 static ptrdiff_t
 getFirstDifferentSamplePosition(filter &reference,
-                                const std::array<bq_t, INPUT_SIZE> &input) {
+                                const std::array<bq_t, INPUT_SIZE> &input,
+                                filter_single_t implementation) {
   coefficients c;
   copyCoefficients(reference, c);
   history h;
-  std::array<bq_t, INPUT_SIZE> expected_output;
-  std::array<bq_t, INPUT_SIZE> actual_output;
+  std::array<bq_t, INPUT_SIZE> expected_output = {0};
+  std::array<bq_t, INPUT_SIZE> actual_output = {0};
   for (size_t i = 0; i < INPUT_SIZE; i++) {
     const auto &x = input[i];
     const bq_t expected = biquad_run(&reference, x);
-    const bq_t actual = c.filter_single(h, x);
+    const bq_t actual = implementation(c, h, x);
     expected_output[i] = expected;
     actual_output[i] = actual;
     if (!matchNumber(expected, actual, EPSILON)) {
-      printf("Reference and actual calculations not the same\n");
-      for (size_t j = 0; j <= i; j++) {
-        printf("\t%-4zu  % 1.8e  % 1.8e  (%1.8e)\n", expected_output[j],
-               actual_output[j], expected_output[j] - actual_output[j]);
-      }
+      printf("Reference and actual calculations not the same: %zu  % 1.8e  % "
+             "1.8e  (%1.8e)\n",
+             i, expected_output[i], actual_output[i],
+             expected_output[i] - actual_output[i]);
       return &x - input.begin();
     }
   }
   return -1;
 }
 
-static ptrdiff_t getFirstDifferentSamplePositionForNoise(filter &reference) {
-  return getFirstDifferentSamplePosition(reference, generateInput());
+static ptrdiff_t
+getFirstDifferentSamplePositionForNoise(filter &reference,
+                                        filter_single_t implementation) {
+  return getFirstDifferentSamplePosition(reference, getRandomInput(),
+                                         implementation);
 }
 
-static ptrdiff_t getFirstDifferentSamplePositionImpulse(filter &reference) {
-  input.fill(0);
-  input[0] = 1;
-  return getFirstDifferentSamplePosition(reference, input);
+static ptrdiff_t
+getFirstDifferentSamplePositionImpulse(filter &reference,
+                                       filter_single_t implementation) {
+  return getFirstDifferentSamplePosition(reference, getPulseInput(), implementation);
 }
 
-TEST_CASE(
-    "Biquad reference run equivalent to Coefficients implementation for noise",
-    "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (default): noise", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionForNoise(filter) == -1);
+  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_single_default) == -1);
 }
 
-TEST_CASE("Biquad reference run equivalent to Coefficients implementation for "
-          "impulse",
-          "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (default): impulse", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionImpulse(filter) == -1);
+  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_single_default) == -1);
+}
+
+TEST_CASE("Biquad ↔ Coefficients (biquad): noise", "[iir]") {
+  auto filter = generateRandomFilter();
+
+  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_single_biquad) == -1);
+}
+
+TEST_CASE("Biquad ↔ Coefficients (biquad): impulse", "[iir]") {
+  auto filter = generateRandomFilter();
+
+  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_single_biquad) == -1);
+}
+
+TEST_CASE("Biquad ↔ Coefficients (biquad_get): noise", "[iir]") {
+  auto filter = generateRandomFilter();
+
+  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_single_biquad_get) == -1);
+}
+
+TEST_CASE("Biquad ↔ Coefficients (biquad_get): impulse", "[iir]") {
+  auto filter = generateRandomFilter();
+
+  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_single_biquad_get) == -1);
 }
