@@ -18,21 +18,21 @@ static constexpr bq_t ONE = 1.0;
 typedef bq_t (*filter_single_t)(const coefficients &c, history &h,
                                 const bq_t &in);
 
-static bq_t coefficients_single_default(const coefficients &c, history &h,
+static bq_t coefficients_filter_single(const coefficients &c, history &h,
                                         const bq_t &in) {
   return c.filter_single(h, in);
 }
 
-static bq_t coefficients_single_biquad(const coefficients &c, history &h,
+static bq_t coefficients_biquad_single_set(const coefficients &c, history &h,
                                        const bq_t &in) {
   bq_t y = 0;
-  c.biquad_single(h, in, y);
+  c.biquad_single_set(h, in, y);
   return y;
 }
 
-static bq_t coefficients_single_biquad_get(const coefficients &c, history &h,
+static bq_t coefficients_biquad_single(const coefficients &c, history &h,
                                            const bq_t &in) {
-  return c.biquad_get(h, in);
+  return c.biquad_single(h, in);
 }
 
 static constexpr double EPSILON = 1e-6;
@@ -160,38 +160,38 @@ getFirstDifferentSamplePositionImpulse(filter &reference,
   return getFirstDifferentSamplePosition(reference, getPulseInput(), implementation);
 }
 
-TEST_CASE("Biquad ↔ Coefficients (default): noise", "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (filter_single): noise", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_single_default) == -1);
+  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_filter_single) == -1);
 }
 
-TEST_CASE("Biquad ↔ Coefficients (default): impulse", "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (filter_single): impulse", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_single_default) == -1);
+  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_filter_single) == -1);
 }
 
-TEST_CASE("Biquad ↔ Coefficients (biquad): noise", "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (biquad_single_set): noise", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_single_biquad) == -1);
+  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_biquad_single_set) == -1);
 }
 
-TEST_CASE("Biquad ↔ Coefficients (biquad): impulse", "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (biquad_single_set): impulse", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_single_biquad) == -1);
+  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_biquad_single_set) == -1);
 }
 
-TEST_CASE("Biquad ↔ Coefficients (biquad_get): noise", "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (biquad_single): noise", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_single_biquad_get) == -1);
+  REQUIRE(getFirstDifferentSamplePositionForNoise(filter, coefficients_biquad_single) == -1);
 }
 
-TEST_CASE("Biquad ↔ Coefficients (biquad_get): impulse", "[iir]") {
+TEST_CASE("Biquad ↔ Coefficients (biquad_single): impulse", "[iir]") {
   auto filter = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_single_biquad_get) == -1);
+  REQUIRE(getFirstDifferentSamplePositionImpulse(filter, coefficients_biquad_single) == -1);
 }

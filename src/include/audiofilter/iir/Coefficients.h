@@ -275,7 +275,8 @@ public:
    * @return The filtered value.
    */
   template <typename S, AccessMode set1, AccessMode get1>
-  S filter_single(BaseHistory<S, O, set1, get1> &history, const S &input) const {
+  S filter_single(BaseHistory<S, O, set1, get1> &history,
+                  const S &input) const {
     S Y = 0;
     S xN0 = input;
     S yN0 = 0.0;
@@ -296,6 +297,28 @@ public:
     return yN0;
   }
 
+  template <typename S, AccessMode set1, AccessMode get1>
+    requires(O == 2)
+  void biquad_single_set(BaseHistory<S, 2, set1, get1> &h, const S &x,
+                         S &y) const {
+    y = Super::getX(0) * x + //
+        Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
+        Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1);
+
+    h.push(x, y);
+  }
+
+  template <typename S, AccessMode set1, AccessMode get1>
+    requires(O == 2)
+  S biquad_single(BaseHistory<S, 2, set1, get1> &h, const S &x) const {
+    h.setX(1,
+           Super::getX(0) * x + //
+               Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
+               Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1));
+    h.pushYInX2(x);
+    return h.getY(0);
+  }
+
   /**
    * Filters \c count samples of an array of input samples to an array of output
    * samples, both of (at least) length (\c count + \c order).
@@ -313,7 +336,8 @@ public:
    * order long.
    */
   template <typename S>
-  void filter_forward(const size_t count, S *__restrict in, S *__restrict out) const {
+  void filter_forward(const size_t count, S *__restrict in,
+                      S *__restrict out) const {
     constexpr auto ORDER = Super::order();
     const size_t end = count + ORDER;
     for (size_t n = ORDER; n < end; ++n) {
@@ -322,6 +346,34 @@ public:
         yN += in[n - j] * Super::getX(j) + out[n - j] * Super::getY(j);
       }
       out[n] = yN;
+    }
+  }
+
+  /**
+   * Filters \c count samples of an array of input samples to an array of output
+   * samples, both of (at least) length (\c count + 2).
+   * This implementation uses fixed biquad calculation.
+   *
+   * The first processed input and corresponding output sample
+   * are at offset 2, working upwards to (\c count + 1).
+   * Samples in the offset range zero to 1 are "history"
+   * and are involved in filtering.
+   *
+   * @tparam S The input and output sample type.
+   * @param count The number of samples to filter.
+   * @param in An array of input samples that is at least count + 2 long.
+   * @param out An array of output samples that is at least count + 2 long.
+   */
+  template <typename S>
+  void filter_forward_biquad(const size_t count, S *__restrict in,
+                             S *__restrict out) const
+    requires(O == 2)
+  {
+    const size_t end = count + 2;
+    for (size_t n = 2; n < end; ++n) {
+      out[n] = Super::getX(0) * in[n]                                    //
+               + Super::getX(1) * in[n - 1] + Super::getX(2) * in[n - 2] //
+               + Super::getY(1) * out[n - 1] + Super::getY(2) * out[n - 2];
     }
   }
 
@@ -381,6 +433,34 @@ public:
       out[n] = yN;
     }
   }
+  /**
+   * Filters, backwards in time, \c count samples of an array of input samples
+   * to an array of output samples, both of (at least) length (\c count + 2).
+   * This implementation uses fixed biquad calculation.
+   *
+   * The first processed input and corresponding output samples are at offset
+   * (\c count - 1), working backwards to offset zero.
+   * Samples in the range (\c count) to (\c count + 2) are "history"
+   * and are involved in filtering.
+   *
+   * @tparam S The input and output sample type.
+   * @param count The number of samples to filter.
+   * @param in An array of input samples that is at least count + the filter
+   * order long.
+   * @param out An array of output samples that is at least count + the filter
+   * order long.
+   */
+  template <typename S>
+  void filter_backward_biquad(const size_t count, S *__restrict in,
+                              S *__restrict out) const
+    requires(O == 2)
+  {
+    for (size_t n = count - 1, i = 0; i < count; --n, --i) {
+      out[n] = Super::getX(0) * in[n]                                    //
+               + Super::getX(1) * in[n + 1] + Super::getX(2) * in[n + 2] //
+               + Super::getY(1) * out[n + 1] + Super::getY(2) * out[n + 2];
+    }
+  }
 
   /**
    * Prepares the inputs and outputs buffers, filtered by \c filter_backward(),
@@ -400,31 +480,11 @@ public:
    * order long.
    */
   template <typename S>
-  static void filter_backward_next(size_t count, S *__restrict in, S *__restrict out) {
+  static void filter_backward_next(size_t count, S *__restrict in,
+                                   S *__restrict out) {
     constexpr auto ORDER = Super::order();
     std::copy(in, in + ORDER, in + count);
     std::copy(out, out + ORDER, out + count);
-  }
-
-  template <typename S, AccessMode set1, AccessMode get1>
-    requires(O == 2)
-  void biquad_single(BaseHistory<S, 2, set1, get1> &h, const S &x, S &y) const {
-    y = Super::getX(0) * x + //
-        Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
-        Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1);
-
-    h.push(x, y);
-  }
-
-  template <typename S, AccessMode set1, AccessMode get1>
-    requires(O == 2)
-  S biquad_get(BaseHistory<S, 2, set1, get1> &h, const S &x) const {
-    h.setX(1,
-           Super::getX(0) * x + //
-               Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
-               Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1));
-    h.pushYInX2(x);
-    return h.getY(0);
   }
 };
 
