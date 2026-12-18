@@ -34,7 +34,7 @@ set(PROJECT_HEADERS src/include/audiofilter/iir/Coefficients.h)
 
 find_package(Catch2 3 QUIET)
 
-set(TEST_SOURCES reference/iir/bwhp.c reference/iir/bwlp.c reference/iir/liir.c)
+set(TEST_SOURCES reference/iir/butterworth/bwhp.c reference/iir/butterworth/bwlp.c reference/iir/butterworth/liir.c)
 set(TEST_ALL ${PROJECT_HEADERS} ${TEST_SOURCES})
 
 if (Catch2_FOUND)

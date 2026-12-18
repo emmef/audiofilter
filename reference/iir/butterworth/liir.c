@@ -36,35 +36,35 @@
  *
  */
 
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
+#include "../iir.h"
 #include <math.h>
-#include "iir.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /**********************************************************************
   binomial_mult - multiplies a series of binomials together and returns
   the coefficients of the resulting polynomial.
-  
+
   The multiplication has the following form:
-  
+
   (x+p[0])*(x+p[1])*...*(x+p[n-1])
 
-  The p[i] coefficients are assumed to be complex and are passed to the 
+  The p[i] coefficients are assumed to be complex and are passed to the
   function as a pointer to an array of doubles of length 2n.
 
   The resulting polynomial has the following form:
-  
+
   x^n + a[0]*x^n-1 + a[1]*x^n-2 + ... +a[n-2]*x + a[n-1]
-  
+
   The a[i] coefficients can in general be complex but should in most
   cases turn out to be real. The a[i] coefficients are returned by the
   function as a pointer to an array of doubles of length 2n. Storage
   for the array is allocated by the function and should be freed by the
   calling program when no longer needed.
-  
+
   Function arguments:
-  
+
   n  -  The number of binomials to multiply
   p  -  Pointer to an array of doubles where p[2i] (i=0...n-1) is
         assumed to be the real part of the coefficient of the ith binomial

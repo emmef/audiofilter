@@ -1,7 +1,7 @@
 /*
  *                            COPYRIGHT
  *
- *  bwlp - Butterworth lowpass filter coefficient calculator
+ *  bwhp - Butterworth highpass filter coefficient calculator
  *  Copyright (C) 2003, 2004, 2005, 2007 Exstrom Laboratories LLC
  *
  *  This program is free software; you can redistribute it and/or modify
@@ -36,11 +36,11 @@
  *
  */
 
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include <math.h>
 #include "iir.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 int main( int argc, char *argv[] )
 {
@@ -55,8 +55,8 @@ int main( int argc, char *argv[] )
 
     if( argc < 5 )
     {
-	printf("\nbwlp calculates Butterworth lowpass filter coefficients\n");
-	printf("\nUsage: bwlp n fc sf outfile\n");
+	printf("\nbwhp calculates Butterworth highpass filter coefficients\n");
+	printf("\nUsage: bwhp n fc sf outfile\n");
 	printf("  n = order of the filter\n");
 	printf("  fc = filter cutoff frequency as a fraction of Pi [0,1]\n");
         printf("  sf = 1 to scale c coefficients for normalized response\n");
@@ -70,7 +70,7 @@ int main( int argc, char *argv[] )
     sff = atoi( argv[3] );
 
     /* calculate the d coefficients */
-    dcof = dcof_bwlp( n, fcf );
+    dcof = dcof_bwhp( n, fcf );
     if( dcof == NULL )
     {
         perror( "Unable to calculate d coefficients" );
@@ -78,14 +78,14 @@ int main( int argc, char *argv[] )
     }
 
     /* calculate the c coefficients */
-    ccof = ccof_bwlp( n );
+    ccof = ccof_bwhp( n );
     if( ccof == NULL )
     {
         perror( "Unable to calculate c coefficients" );
         return(-1);
     }
 
-    sf = sf_bwlp( n, fcf ); /* scaling factor for the c coefficients */
+    sf = sf_bwhp( n, fcf ); /* scaling factor for the c coefficients */
 
     /* create the filter coefficient file */
     fp = fopen(argv[4], "w");
@@ -96,14 +96,14 @@ int main( int argc, char *argv[] )
     }
 
     /* Output the file header */
-    fprintf( fp, "# Butterworth lowpass filter coefficients.\n" );
-    fprintf( fp, "# Produced by bwlp.\n" );
+    fprintf( fp, "# Butterworth highpass filter coefficients.\n" );
+    fprintf( fp, "# Produced by bwhp.\n" );
     fprintf( fp, "# Filter order: %d\n", n );
     fprintf( fp, "# Cutoff freq.: %1.15lf\n", fcf );
     fprintf( fp, "# Scaling factor: %1.15lf\n", sf );
 
     /* Output the c coefficients */
-    fprintf( fp, "%d\n", n+1 ); /* number of c coefficients */
+    fprintf( fp, "%d\n", n+1 );       /* number of c coefficients */
     if( sff == 0 )
         for( i = 0; i <= n; ++i)
 	    fprintf( fp, "%d\n", ccof[i] );
