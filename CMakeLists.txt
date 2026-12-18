@@ -34,14 +34,22 @@ set(PROJECT_HEADERS src/include/audiofilter/iir/Coefficients.h)
 
 find_package(Catch2 3 QUIET)
 
-set(TEST_SOURCES reference/iir/butterworth/bwhp.c reference/iir/butterworth/bwlp.c reference/iir/butterworth/liir.c)
+set(TEST_SOURCES
+        reference/biquad/biquad.h
+        reference/butterworth/bwhp.c
+        reference/butterworth/bwlp.c
+        reference/butterworth/iir.h
+        reference/butterworth/liir.c
+        src/test/iir/BiquadSameAsReference.cpp
+        reference/biquad/ladspa-util.h
+)
 set(TEST_ALL ${PROJECT_HEADERS} ${TEST_SOURCES})
 
 if (Catch2_FOUND)
     # Create unit tests. This executable will not be installed.
     set(TEST_PROJECT "test")
     add_executable(${TEST_PROJECT} src/test/test.cpp ${TEST_ALL})
-    target_include_directories(${TEST_PROJECT} BEFORE PRIVATE src/include)
+    target_include_directories(${TEST_PROJECT} BEFORE PRIVATE src/include reference)
     target_compile_features(${TEST_PROJECT} PUBLIC cxx_std_26)
     target_link_libraries(${TEST_PROJECT} PRIVATE Catch2::Catch2WithMain stdc++ m)
 endif()
