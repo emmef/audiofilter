@@ -41,7 +41,7 @@ set(TEST_SOURCES
         reference/butterworth/iir.h
         reference/butterworth/liir.c
         src/test/iir/BiquadSameAsReference.cpp
-        reference/biquad/ladspa-util.h
+        src/test/iir/IirTestUtils.h
 )
 set(TEST_ALL ${PROJECT_HEADERS} ${TEST_SOURCES})
 

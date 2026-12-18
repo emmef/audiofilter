@@ -26,10 +26,10 @@
 #include <type_traits>
 
 namespace audiofilter::iir {
+
 /**
  * The maximum order for coefficient sets and filters.
  */
-
 static constexpr unsigned MAX_ORDER = 32;
 
 template <unsigned O> class OrderMetrics {
