@@ -1,9 +1,33 @@
 #ifndef BIQUAD_H
 #define BIQUAD_H
 
-#define LN_2_2 0.34657359f // ln(2)/2
+/*
+ * Included cmath for constants.
+ */
+#include <cmath>
 
-#include "ladspa-util.h"
+/*
+ * Included the following function from "ladspa-util.h"
+ */
+static inline float flush_to_zero(float f)
+{
+	/* 32 bit "pointer cast" union */
+	union {
+		float f;
+		int32_t i;
+	} v;
+
+	v.f = f;
+
+	// original: return (v.i & 0x7f800000) == 0 ? 0.0f : f;
+	// version from Tim Blechmann
+	return (v.i & 0x7f800000) < 0x08000000 ? 0.0f : f;
+}
+
+/**
+ * Using the cmath constant
+ */
+#define LN_2_2 (M_LN2 / 2.0)
 
 #ifndef LIMIT
 #define LIMIT(v,l,u) (v<l?l:(v>u?u:v))

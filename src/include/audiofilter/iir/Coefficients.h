@@ -204,6 +204,7 @@ template <typename Sample, unsigned O, AccessMode setMode = AccessMode::CHECKED,
 class BaseHistory;
 
 class Filter {
+public:
   /**
    * Filters a single input, using the history of inputs and outputs for the
    * recursive filter. The histories will be updated with the most recent
