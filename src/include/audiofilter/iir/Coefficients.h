@@ -367,7 +367,8 @@ public:
    */
   template <typename S>
     requires(!use_biquad_fallback)
-  void forward(const size_t count, S *__restrict in, S *__restrict out) const {
+  void forward(const size_t count, const S *__restrict in,
+               S *__restrict out) const {
     constexpr auto ORDER = Super::order();
     const size_t end = count + ORDER;
     for (size_t n = ORDER; n < end; ++n) {
@@ -382,7 +383,8 @@ public:
   // Fallback when using biquad.
   template <typename S>
     requires(use_biquad_fallback)
-  void forward(const size_t count, S *__restrict in, S *__restrict out) const {
+  void forward(const size_t count, const S *__restrict in,
+               S *__restrict out) const {
     forward_biquad(count, in, out);
   }
 
@@ -402,7 +404,7 @@ public:
    * @param out An array of output samples that is at least count + 2 long.
    */
   template <typename S>
-  void forward_biquad(const size_t count, S *__restrict in,
+  void forward_biquad(const size_t count, const S *__restrict in,
                       S *__restrict out) const
     requires(is_biquad_order)
   {
@@ -457,7 +459,8 @@ public:
    * order long.
    */
   template <typename S>
-  void backward(const size_t count, S *__restrict in, S *__restrict out) const
+  void backward(const size_t count, const S *__restrict in,
+                S *__restrict out) const
     requires(!use_biquad_fallback)
   {
     constexpr auto ORDER = Super::order();
@@ -473,7 +476,8 @@ public:
 
   // Fallback when using biquad.
   template <typename S>
-  void backward(const size_t count, S *__restrict in, S *__restrict out) const
+  void backward(const size_t count, const S *__restrict in,
+                S *__restrict out) const
     requires(use_biquad_fallback)
   {
     backward_biquad(count, in, out);
@@ -497,7 +501,7 @@ public:
    * order long.
    */
   template <typename S>
-  void backward_biquad(const size_t count, S *__restrict in,
+  void backward_biquad(const size_t count, const S *__restrict in,
                        S *__restrict out) const
     requires(O == 2)
   {
