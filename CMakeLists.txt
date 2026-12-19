@@ -41,7 +41,8 @@ set(TEST_ALL ${PROJECT_HEADERS}
         reference/butterworth/iir.h
         reference/butterworth/liir.c
         src/test/iir/BiquadSameAsReference.cpp
-        src/test/iir/IirTestUtils.h)
+        src/test/iir/IirTestUtils.h
+        src/test/iir/BlockSameAsSingle.cpp)
 
 if (Catch2_FOUND)
     # Create unit tests. This executable will not be installed.

@@ -7,7 +7,7 @@
  * we disable the default behavior that base_coefficient falls back to the
  * BiQuad implementation which, duh, is the case in these tests.
  */
-#define IIR_BIQUAD_FALLBACK_DISABLE true
+#define IIR_BIQUAD_FALLBACK_DISABLE
 
 #include "IirTestUtils.h"
 #include <array>
@@ -19,9 +19,9 @@
 typedef audiofilter::iir::coefficients<bq_t, 2> coefficients;
 typedef audiofilter::iir::history<bq_t, 2> history;
 typedef audiofilter::test::invoke_coefficients<bq_t, bq_t, 2> implementation;
-typedef audiofilter::test::invoke_coefficients_biquad<bq_t, bq_t, 2>
+typedef audiofilter::test::invoke_coefficients_biquad<bq_t, bq_t>
     implementation_biquad;
-typedef audiofilter::test::invoke_coefficients_biquad_in_place<bq_t, bq_t, 2>
+typedef audiofilter::test::invoke_coefficients_biquad_in_place<bq_t, bq_t>
     implementation_biquad_set;
 
 typedef biquad filter;
@@ -37,19 +37,17 @@ static void copyCoefficients(const filter &source, coefficients &coefficients) {
   coefficients.set_y(2, source.a2);
 }
 
+static void copyCoefficients(const coefficients &coefficients, filter &source) {
+  source.b0 = coefficients.get_x(0);
+  source.b1 = coefficients.get_x(1);
+  source.b2 = coefficients.get_x(2);
+  source.a1 = coefficients.get_y(1);
+  source.a2 = coefficients.get_y(2);
+}
+
 static filter generateRandomFilter() {
-  const auto generated =
-      audiofilter::test::get_random_coefficients<bq_t, 2>();
   filter source;
-  source.a1 = generated[0];
-  source.a2 = generated[1];
-  source.b0 = generated[2];
-  source.b1 = generated[3];
-  source.b2 = generated[4];
-  source.x1 = 0;
-  source.x2 = 0;
-  source.y1 = 0;
-  source.y2 = 0;
+  copyCoefficients(audiofilter::test::get_random_coefficients<bq_t, 2>(), source);
 
   return source;
 }
@@ -58,7 +56,7 @@ template <class impl>
   requires(std::is_base_of_v<implementation, impl>)
 static ptrdiff_t
 getFirstDifferentSamplePosition(filter &reference,
-                                const std::array<bq_t, INPUT_SIZE> &input) {
+                                const std::array<bq_t, INPUT_SIZE> &input, const char * inputDescription) {
   impl instance;
   copyCoefficients(reference, instance.coefficients());
   std::array<bq_t, INPUT_SIZE> expected_output = {};
@@ -79,7 +77,7 @@ getFirstDifferentSamplePosition(filter &reference,
       return &x - input.begin();
     }
   }
-  printf("Max delta for %s is %1.8e\n", typeid(impl).name(), max_delta);
+  printf("Max delta (Biquad ↔ coefficients; samples=%zu of %s) for %s is %1.8e\n", INPUT_SIZE, inputDescription, instance.name(), max_delta);
   return -1;
 }
 
@@ -87,14 +85,14 @@ template <class impl>
   requires(std::is_base_of_v<implementation, impl>)
 static ptrdiff_t getFirstDifferentSamplePositionForNoise(filter &reference) {
   return getFirstDifferentSamplePosition<impl>(
-      reference, audiofilter::test::get_random_input<bq_t, INPUT_SIZE>());
+      reference, audiofilter::test::get_random_input<bq_t, INPUT_SIZE>(), "noise");
 }
 
 template <class impl>
   requires(std::is_base_of_v<implementation, impl>)
 static ptrdiff_t getFirstDifferentSamplePositionImpulse(filter &reference) {
   return getFirstDifferentSamplePosition<impl>(
-      reference, audiofilter::test::get_impulse_input<bq_t, INPUT_SIZE>());
+      reference, audiofilter::test::get_impulse_input<bq_t, INPUT_SIZE>(), "impulse");
 }
 
 TEST_CASE("Biquad ↔ coefficients (filter_single): noise", "[iir]") {
@@ -109,20 +107,6 @@ TEST_CASE("Biquad ↔ coefficients (filter_single): impulse", "[iir]") {
   REQUIRE(getFirstDifferentSamplePositionImpulse<implementation>(filter) == -1);
 }
 
-TEST_CASE("Biquad ↔ coefficients (biquad_single_set): noise", "[iir]") {
-  auto filter = generateRandomFilter();
-
-  REQUIRE(getFirstDifferentSamplePositionForNoise<implementation_biquad>(
-              filter) == -1);
-}
-
-TEST_CASE("Biquad ↔ coefficients (biquad_single_set): impulse", "[iir]") {
-  auto filter = generateRandomFilter();
-
-  REQUIRE(getFirstDifferentSamplePositionImpulse<implementation_biquad>(
-              filter) == -1);
-}
-
 TEST_CASE("Biquad ↔ coefficients (biquad_single): noise", "[iir]") {
   auto filter = generateRandomFilter();
 
@@ -134,5 +118,19 @@ TEST_CASE("Biquad ↔ coefficients (biquad_single): impulse", "[iir]") {
   auto filter = generateRandomFilter();
 
   REQUIRE(getFirstDifferentSamplePositionImpulse<implementation_biquad_set>(
+              filter) == -1);
+}
+
+TEST_CASE("Biquad ↔ coefficients (biquad_single_set): noise", "[iir]") {
+  auto filter = generateRandomFilter();
+
+  REQUIRE(getFirstDifferentSamplePositionForNoise<implementation_biquad>(
+              filter) == -1);
+}
+
+TEST_CASE("Biquad ↔ coefficients (biquad_single_set): impulse", "[iir]") {
+  auto filter = generateRandomFilter();
+
+  REQUIRE(getFirstDifferentSamplePositionImpulse<implementation_biquad>(
               filter) == -1);
 }

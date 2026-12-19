@@ -465,7 +465,7 @@ public:
   {
     constexpr auto ORDER = Super::order();
 
-    for (size_t n = count - 1, i = 0; i < count; --n, --i) {
+    for (size_t n = count - 1, i = 0; i < count; --n, ++i) {
       S yN = Super::get_x(0) * in[n];
       for (size_t j = 1; j <= ORDER; j++) {
         yN += in[n + j] * Super::get_x(j) + out[n + j] * Super::get_y(j);
@@ -505,7 +505,7 @@ public:
                        S *__restrict out) const
     requires(O == 2)
   {
-    for (size_t n = count - 1, i = 0; i < count; --n, --i) {
+    for (size_t n = count - 1, i = 0; i < count; --n, ++i) {
       out[n] = Super::get_x(0) * in[n]                                     //
                + Super::get_x(1) * in[n + 1] + Super::get_x(2) * in[n + 2] //
                + Super::get_y(1) * out[n + 1] + Super::get_y(2) * out[n + 2];

@@ -23,29 +23,29 @@ protected:
     return coefficients_.biquad(h, in);
   }
 
-  S single_biquad_set(iir::history<S, O> &h, const S &in) const {
+  S single_biquad_set(iir::history<S, O> &h, const S &in) const requires(O == 2){
     S y;
     coefficients_.biquad_in_place(h, in, y);
     return y;
   }
 
-  void forward_default(const size_t count, S *__restrict in,
+  void forward_default(const size_t count, const S *__restrict in,
                        S *__restrict out) const {
     coefficients_.forward(count, in, out);
   }
 
-  void forward_biquad(const size_t count, S *__restrict in,
-                      S *__restrict out) const {
+  void forward_biquad(const size_t count, const S *__restrict in,
+                      S *__restrict out) const requires(O == 2){
     coefficients_.forward_biquad(count, in, out);
   }
 
-  void backward_default(const size_t count, S *__restrict in,
+  void backward_default(const size_t count, const S *__restrict in,
                         S *__restrict out) const {
     coefficients_.backward(count, in, out);
   }
 
-  void backward_biquad(const size_t count, S *__restrict in,
-                       S *__restrict out) const {
+  void backward_biquad(const size_t count, const S *__restrict in,
+                       S *__restrict out) const requires(O == 2){
     coefficients_.backward_biquad(count, in, out);
   }
 
@@ -56,51 +56,63 @@ public:
     return filter_single(h, in);
   }
 
-  virtual void forward(size_t count, S *__restrict in,
+  virtual void forward(size_t count, const S *__restrict in,
                        S *__restrict out) const {
-    forward(count, in, out);
+    forward_default(count, in, out);
   }
 
-  void forward_next(size_t count, S *__restrict in, S *__restrict out) const {
+  void forward_next(size_t count, const S *__restrict in, S *__restrict out) const {
     iir::coefficients<C, O>::forward_next(count, in, out);
   }
 
-  virtual void backward(size_t count, S *__restrict in,
+  virtual void backward(size_t count, const S *__restrict in,
                         S *__restrict out) const {
-    backward(count, in, out);
+    backward_default(count, in, out);
   };
 
-  void backward_next(size_t count, S *__restrict in, S *__restrict out) const {
+  void backward_next(size_t count, const S *__restrict in, S *__restrict out) const {
     iir::coefficients<C, O>::backward_next(count, in, out);
+  }
+
+  virtual const char * name() const {
+    return "invoke_coefficients_default";
   }
 
   virtual ~invoke_coefficients() = default;
 };
 
-template <typename C, typename S, unsigned O>
-class invoke_coefficients_biquad : public invoke_coefficients<C, S, O> {
+template <typename C, typename S>
+class invoke_coefficients_biquad : public invoke_coefficients<C, S, 2> {
 public:
-  S single(iir::history<S, O> &h, const S &in) const override {
-    return invoke_coefficients<C, S, O>::single_biquad(h, in);
+  S single(iir::history<S, 2> &h, const S &in) const override {
+    return invoke_coefficients<C, S, 2>::single_biquad(h, in);
   }
 
-  void forward(size_t count, S *__restrict in,
+  void forward(size_t count, const S *__restrict in,
                S *__restrict out) const override {
-    invoke_coefficients<C, S, O>::forward_biquad(count, in, out);
+    invoke_coefficients<C, S, 2>::forward_biquad(count, in, out);
   }
 
-  void backward(size_t count, S *__restrict in,
+  void backward(size_t count, const S *__restrict in,
                 S *__restrict out) const override {
-    invoke_coefficients<C, S, O>::backward_biquad(count, in, out);
+    invoke_coefficients<C, S, 2>::backward_biquad(count, in, out);
   };
+
+  const char * name() const override {
+    return "invoke_coefficients_biquad";
+  }
 };
 
-template <typename C, typename S, unsigned O>
-class invoke_coefficients_biquad_in_place : public invoke_coefficients_biquad<C, S, O> {
+template <typename C, typename S>
+class invoke_coefficients_biquad_in_place : public invoke_coefficients_biquad<C, S> {
 public:
-  S single(iir::history<S, O> &h, const S &in) const override {
-    return invoke_coefficients<C, S, O>::single_biquad_set(h, in);
+  S single(iir::history<S, 2> &h, const S &in) const override {
+    return invoke_coefficients<C, S, 2>::single_biquad_set(h, in);
   }
+
+  const char * name() const override {
+    return "invoke_coefficients_biquad_in_place";
+  };
 };
 
 template <typename Sample, size_t INPUT_SIZE>
@@ -133,14 +145,15 @@ static const std::array<Sample, INPUT_SIZE> &get_impulse_input() {
 }
 
 template <typename Coeff, unsigned O>
-const std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> &
+const iir::coefficients<Coeff, O> &
 get_random_coefficients() {
   constexpr Coeff factor = 2.0 / RAND_MAX;
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
-  static std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> generated = {
-      0};
+  static iir::coefficients<Coeff, O> coefficients;
 
   if (!flag.test_and_set()) {
+    std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> generated = {
+      0};
     static std::minstd_rand0 generator;
     generated.fill(0);
     size_t i = 0;
@@ -162,9 +175,14 @@ get_random_coefficients() {
     for (auto &x : generated) {
       x /= absSum;
     }
+
+    for (size_t i = 0; i <= O; i++) {
+      coefficients.set_y(i, generated[i]);
+      coefficients.set_x(i, generated[i + O + 1]);
+    }
   }
 
-  return generated;
+  return coefficients;
 }
 
 template <typename F>
