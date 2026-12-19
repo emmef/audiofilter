@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.4)
-project("audiofilter" VERSION 0.0.1 DESCRIPTION "Audio filter utilities header library (C++26)" LANGUAGES CXX )
+project("audiofilter" VERSION 0.0.1 DESCRIPTION "Audio filter utilities header library (C++26)" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,16 +34,14 @@ set(PROJECT_HEADERS src/include/audiofilter/iir/Coefficients.h)
 
 find_package(Catch2 3 QUIET)
 
-set(TEST_SOURCES
+set(TEST_ALL ${PROJECT_HEADERS}
         reference/biquad/biquad.h
         reference/butterworth/bwhp.c
         reference/butterworth/bwlp.c
         reference/butterworth/iir.h
         reference/butterworth/liir.c
         src/test/iir/BiquadSameAsReference.cpp
-        src/test/iir/IirTestUtils.h
-)
-set(TEST_ALL ${PROJECT_HEADERS} ${TEST_SOURCES})
+        src/test/iir/IirTestUtils.h)
 
 if (Catch2_FOUND)
     # Create unit tests. This executable will not be installed.
@@ -52,4 +50,4 @@ if (Catch2_FOUND)
     target_include_directories(${TEST_PROJECT} BEFORE PRIVATE src/include reference)
     target_compile_features(${TEST_PROJECT} PUBLIC cxx_std_26)
     target_link_libraries(${TEST_PROJECT} PRIVATE Catch2::Catch2WithMain stdc++ m)
-endif()
+endif ()
