@@ -2,7 +2,11 @@
 // Created by michel on 12/18/26.
 //
 
-
+/**
+ * As we want to compare the calculations of the different implementations,
+ * we disable the default behavior that base_coefficient falls back to the
+ * BiQuad implementation which, duh, is the case in these tests.
+ */
 #define IIR_BIQUAD_FALLBACK_DISABLE true
 
 #include "IirTestUtils.h"
