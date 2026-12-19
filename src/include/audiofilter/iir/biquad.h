@@ -187,8 +187,40 @@ struct biquad {
     f.set_y(2, a0r * (alpha - 1.0));
     return f;
   }
-};
 
+  /**
+   * Calculates the bandwidth/Q parameter so that the biquad filter emulates a
+   * butterworth second order filter with high accuracy.
+   * @param frequency The cutoff frequency
+   * @param sample_rate The sample rate
+   * @return The necessary bandwidth parameter.
+   */
+  static double butterworth_bandwidth(const double frequency,
+                                      const double sample_rate) {
+    static constexpr double fudgeFrequencyFactor = 0.311971724033356;
+    static constexpr double fudgeLowCorrection = 1.209553281779139;
+
+    const double angular = get_angular_frequency(frequency, sample_rate);
+
+    const double c = angular / (2.0 * M_PI);
+    const double x = fudgeFrequencyFactor / c;
+    return fudgeLowCorrection * atan(x * x);
+  }
+
+  static coefficients<double, 2>
+  low_pass_butterworth2(const double fc, const double bandwidth,
+                        const double sample_frequency) {
+    return low_pass(fc, butterworth_bandwidth(fc, sample_frequency),
+                    sample_frequency);
+  }
+
+  static coefficients<double, 2>
+  high_pass_butterworth2(const double fc, const double bandwidth,
+                         const double sample_frequency) {
+    return high_pass(fc, butterworth_bandwidth(fc, sample_frequency),
+                     sample_frequency);
+  }
+};
 
 } // namespace audiofilter::iir
 
