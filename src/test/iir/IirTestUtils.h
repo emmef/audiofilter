@@ -5,55 +5,54 @@
 #ifndef AUDIOFILTER_IIRTESTUTILS_H
 #define AUDIOFILTER_IIRTESTUTILS_H
 
-#include <random>
 #include <atomic>
 #include <audiofilter/iir/Coefficients.h>
+#include <random>
 
 namespace audiofilter::test {
 
-template <typename C, typename S, unsigned O> class InvokeCoefficients {
-  iir::Coefficients<C, O> coefficients_;
+template <typename C, typename S, unsigned O> class invoke_coefficients {
+  iir::coefficients<C, O> coefficients_;
 
 protected:
-  S filter_single(iir::History<S, O> &h, const S &in) const {
-    return coefficients_.filter_single(h, in);
+  S filter_single(iir::history<S, O> &h, const S &in) const {
+    return coefficients_.filter(h, in);
   }
 
-  S single_biquad(iir::History<S, O> &h, const S &in) const {
-    return coefficients_.biquad_single(h, in);
+  S single_biquad(iir::history<S, O> &h, const S &in) const {
+    return coefficients_.biquad(h, in);
   }
 
-  S single_biquad_set(iir::History<S, O> &h, const S &in) const {
+  S single_biquad_set(iir::history<S, O> &h, const S &in) const {
     S y;
-    coefficients_.biquad_single_set(h, in, y);
+    coefficients_.biquad_in_place(h, in, y);
     return y;
   }
 
   void forward_default(const size_t count, S *__restrict in,
                        S *__restrict out) const {
-    coefficients_.filter_forward(count, in, out);
+    coefficients_.forward(count, in, out);
   }
 
   void forward_biquad(const size_t count, S *__restrict in,
                       S *__restrict out) const {
-    coefficients_.filter_forward_biquad(count, in, out);
+    coefficients_.forward_biquad(count, in, out);
   }
 
   void backward_default(const size_t count, S *__restrict in,
                         S *__restrict out) const {
-    coefficients_.filter_backward(count, in, out);
+    coefficients_.backward(count, in, out);
   }
 
   void backward_biquad(const size_t count, S *__restrict in,
                        S *__restrict out) const {
-    coefficients_.filter_backward_biquad(count, in, out);
+    coefficients_.backward_biquad(count, in, out);
   }
 
 public:
+  iir::coefficients<C, O> &coefficients() { return coefficients_; }
 
-  iir::Coefficients<C, O> &coefficients() { return coefficients_; }
-
-  virtual S single(iir::History<S, O> &h, const S &in) const {
+  virtual S single(iir::history<S, O> &h, const S &in) const {
     return filter_single(h, in);
   }
 
@@ -63,7 +62,7 @@ public:
   }
 
   void forward_next(size_t count, S *__restrict in, S *__restrict out) const {
-    iir::Coefficients<C, O>::filter_forward_next(count, in, out);
+    iir::coefficients<C, O>::forward_next(count, in, out);
   }
 
   virtual void backward(size_t count, S *__restrict in,
@@ -72,42 +71,40 @@ public:
   };
 
   void backward_next(size_t count, S *__restrict in, S *__restrict out) const {
-    iir::Coefficients<C, O>::filter_backward_next(count, in, out);
+    iir::coefficients<C, O>::backward_next(count, in, out);
   }
 
-  virtual ~InvokeCoefficients() = default;
+  virtual ~invoke_coefficients() = default;
 };
 
 template <typename C, typename S, unsigned O>
-class InvokeCoefficientsBiquad : public InvokeCoefficients<C, S, O> {
+class invoke_coefficients_biquad : public invoke_coefficients<C, S, O> {
 public:
-
-  S single(iir::History<S, O> &h, const S &in) const override {
-    return InvokeCoefficients<C, S, O>::single_biquad(h, in);
+  S single(iir::history<S, O> &h, const S &in) const override {
+    return invoke_coefficients<C, S, O>::single_biquad(h, in);
   }
 
   void forward(size_t count, S *__restrict in,
                S *__restrict out) const override {
-    InvokeCoefficients<C, S, O>::forward_biquad(count, in, out);
+    invoke_coefficients<C, S, O>::forward_biquad(count, in, out);
   }
 
   void backward(size_t count, S *__restrict in,
                 S *__restrict out) const override {
-    InvokeCoefficients<C, S, O>::backward_biquad(count, in, out);
+    invoke_coefficients<C, S, O>::backward_biquad(count, in, out);
   };
 };
 
 template <typename C, typename S, unsigned O>
-class InvokeCoefficientsBiquadSet : public InvokeCoefficientsBiquad<C, S, O> {
+class invoke_coefficients_biquad_in_place : public invoke_coefficients_biquad<C, S, O> {
 public:
-
-  S single(iir::History<S, O> &h, const S &in) const override {
-    return InvokeCoefficients<C, S, O>::single_biquad_set(h, in);
+  S single(iir::history<S, O> &h, const S &in) const override {
+    return invoke_coefficients<C, S, O>::single_biquad_set(h, in);
   }
 };
 
 template <typename Sample, size_t INPUT_SIZE>
-static const std::array<Sample, INPUT_SIZE> &generateRandomInput() {
+static const std::array<Sample, INPUT_SIZE> &get_random_input() {
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
   static std::array<Sample, INPUT_SIZE> input;
   static std::minstd_rand0 generator;
@@ -123,7 +120,7 @@ static const std::array<Sample, INPUT_SIZE> &generateRandomInput() {
 }
 
 template <typename Sample, size_t INPUT_SIZE>
-static const std::array<Sample, INPUT_SIZE> &generatePulseInput() {
+static const std::array<Sample, INPUT_SIZE> &get_impulse_input() {
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
   static std::array<Sample, INPUT_SIZE> input;
 
@@ -136,22 +133,25 @@ static const std::array<Sample, INPUT_SIZE> &generatePulseInput() {
 }
 
 template <typename Coeff, unsigned O>
-const std::array<Coeff, iir::OrderMetrics<O>::COEFFICIENTS * 2> &generateRandomCoefficients() {
+const std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> &
+get_random_coefficients() {
   constexpr Coeff factor = 2.0 / RAND_MAX;
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
-  static std::array<Coeff, iir::OrderMetrics<O>::COEFFICIENTS * 2> generated = {0};
+  static std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> generated = {
+      0};
 
   if (!flag.test_and_set()) {
     static std::minstd_rand0 generator;
     generated.fill(0);
     size_t i = 0;
     do {
-      auto t = factor * static_cast<Coeff>(generator()) - static_cast<Coeff>(1.0);
+      auto t =
+          factor * static_cast<Coeff>(generator()) - static_cast<Coeff>(1.0);
       if (std::fabs(t) >= 0.1 &&
           std::ranges::find(generated, t) == generated.end()) {
         generated[i] = t;
         i++;
-          };
+      };
     } while (i < generated.size());
 
     Coeff absSum = 0.0;
@@ -167,9 +167,8 @@ const std::array<Coeff, iir::OrderMetrics<O>::COEFFICIENTS * 2> &generateRandomC
   return generated;
 }
 
-template<typename F>
-static bool matchNumber(const F expected, const F actual,
-                        const F epsilon) {
+template <typename F>
+static bool are_within_epsilon(const F expected, const F actual, const F epsilon) {
   if (expected == actual) {
     return true;
   }

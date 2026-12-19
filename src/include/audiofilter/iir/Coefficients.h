@@ -1,7 +1,7 @@
 #ifndef AUDIOFILTER_IIR_M_COEFFICIENTS_H
 #define AUDIOFILTER_IIR_M_COEFFICIENTS_H
 /*
- * audiofilter/iir/Coefficients.h
+ * audiofilter/iir/coefficients.h
  *
  * Added by michel on 2026-12-17
  * Copyright (C) 2026 Michel Fleur.
@@ -32,7 +32,9 @@ namespace audiofilter::iir {
  */
 static constexpr unsigned MAX_ORDER = 32;
 
-template <unsigned O> class OrderMetrics {
+enum class access { UNCHECKED, CHECKED, THROW };
+
+template <unsigned O> class order_metrics {
 public:
   static_assert(O > 0 && O <= MAX_ORDER);
   static constexpr unsigned ORDER = O;
@@ -40,20 +42,21 @@ public:
   static constexpr unsigned COEFFICIENTS = ORDER + 1;
 };
 
-enum class AccessMode { UNCHECKED, CHECKED, THROW };
+namespace helpers {
+
 
 template <typename Data, unsigned ORDER, unsigned COUNT,
-          AccessMode setMode = AccessMode::CHECKED,
-          AccessMode getMode = AccessMode::CHECKED>
-class OrderBasedContainer {
+          access setter = access::CHECKED,
+          access getter = access::CHECKED>
+class order_based_container {
   static_assert(COUNT >= ORDER);
   static constexpr size_t ALLOC = 2ZU * COUNT;
 
   template <unsigned OFFSET>
   Data get(const unsigned index) const noexcept
-    requires(getMode != AccessMode::THROW)
+    requires(getter != access::THROW)
   {
-    if constexpr (getMode == AccessMode::UNCHECKED) {
+    if constexpr (getter == access::UNCHECKED) {
       return data_[index + OFFSET];
     } else if (index < COUNT) {
       return data_[index + OFFSET];
@@ -63,9 +66,9 @@ class OrderBasedContainer {
 
   template <unsigned OFFSET>
   void set(const unsigned index, const Data value) noexcept
-    requires(setMode != AccessMode::THROW)
+    requires(setter != access::THROW)
   {
-    if constexpr (setMode == AccessMode::UNCHECKED) {
+    if constexpr (setter == access::UNCHECKED) {
       data_[index + OFFSET] = value;
     } else if (index < COUNT) {
       data_[index + OFFSET] = value;
@@ -74,25 +77,25 @@ class OrderBasedContainer {
 
   template <unsigned OFFSET>
   Data get(const unsigned index) const
-    requires(getMode == AccessMode::THROW)
+    requires(getter == access::THROW)
   {
     if (index < COUNT) {
       return data_[index + OFFSET];
     }
     throw std::out_of_range("OrderContainer<" + std::to_string(order()) +
-                            (OFFSET == 0 ? ">.getX(" : ">.getY(") +
+                            (OFFSET == 0 ? ">.get_x(" : ">.get_y(") +
                             std::to_string(index) + ")");
   }
 
   template <unsigned OFFSET>
   void set(const int index, const Data value)
-    requires(setMode == AccessMode::THROW)
+    requires(setter == access::THROW)
   {
     if (index < COUNT) {
       data_[index + OFFSET] = value;
     }
     throw std::out_of_range("OrderContainer<" + std::to_string(order()) +
-                            (OFFSET == 0 ? ">.setX(" : ">.setY(") +
+                            (OFFSET == 0 ? ">.set_x(" : ">.set_y(") +
                             std::to_string(index) + ")");
   }
 
@@ -100,101 +103,104 @@ protected:
   std::array<Data, ALLOC> data_;
 
 public:
-  OrderBasedContainer() noexcept { data_.fill(0); }
+  order_based_container() noexcept { data_.fill(0); }
   static constexpr unsigned order() noexcept { return ORDER; }
 
-  Data getX(const unsigned index) const noexcept
-    requires(getMode != AccessMode::THROW)
+  Data get_x(const unsigned index) const noexcept
+    requires(getter != access::THROW)
   {
     return get<0>(index);
   }
 
-  Data getX(const unsigned index) const
-    requires(getMode == AccessMode::THROW)
+  Data get_x(const unsigned index) const
+    requires(getter == access::THROW)
   {
     return get<0>(index);
   }
 
-  Data getY(const unsigned index) const noexcept
-    requires(getMode != AccessMode::THROW)
+  Data get_y(const unsigned index) const noexcept
+    requires(getter != access::THROW)
   {
     return get<COUNT>(index);
   }
 
-  Data getY(const unsigned index) const
-    requires(getMode == AccessMode::THROW)
+  Data get_y(const unsigned index) const
+    requires(getter == access::THROW)
   {
     return get<COUNT>(index);
   }
 
-  void setX(const int index, const Data value)
-    requires(setMode == AccessMode::THROW)
+  void set_x(const int index, const Data value)
+    requires(setter == access::THROW)
   {
     set<0>(index, value);
   }
 
-  void setX(const unsigned index, const Data value) noexcept
-    requires(setMode != AccessMode::THROW)
+  void set_x(const unsigned index, const Data value) noexcept
+    requires(setter != access::THROW)
   {
     set<0>(index, value);
   }
 
-  void setY(const unsigned index, const Data value)
-    requires(setMode == AccessMode::THROW)
+  void set_y(const unsigned index, const Data value)
+    requires(setter == access::THROW)
   {
     set<COUNT>(index, value);
   }
 
-  void setY(const unsigned index, const Data value) noexcept
-    requires(setMode != AccessMode::THROW)
+  void set_y(const unsigned index, const Data value) noexcept
+    requires(setter != access::THROW)
   {
     set<COUNT>(index, value);
   }
 
-  template <typename T, AccessMode set1, AccessMode get1>
+  template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Data, T>)
-  explicit OrderBasedContainer(
-      const OrderBasedContainer<T, ORDER, COUNT, set1, get1> &source) noexcept
+  explicit order_based_container(
+      const order_based_container<T, ORDER, COUNT, set1, get1> &source) noexcept
       : data_(source.data_) {}
 
-  template <typename T, AccessMode set1, AccessMode get1>
+  template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Data, T>)
-  OrderBasedContainer &operator=(
-      const OrderBasedContainer<T, ORDER, COUNT, set1, get1> &source) noexcept {
+  order_based_container &
+  operator=(const order_based_container<T, ORDER, COUNT, set1, get1>
+                &source) noexcept {
     data_ = source.data_;
     return *this;
   }
 };
 
+} // namespace helpers
+
 /**
  * Describes history samples for an infinite response or "recursive" filter of
  * order <code>O</code>.
  *
- * See @class BaseCoefficients
+ * See @class coefficients_base
  *
  * @tparam Sample the type of sample, which must be floating point.
  * @tparam O the filter order.
- * @tparam setMode describes how setting values behaves.
- * @tparam getMode describes how getting values behaves.
+ * @tparam setter describes how setting values behaves.
+ * @tparam getter describes how getting values behaves.
  */
-template <typename Sample, unsigned O, AccessMode setMode, AccessMode getMode>
-class BaseHistory
-    : public OrderBasedContainer<Sample, O, OrderMetrics<O>::HISTORY, setMode,
-                                 getMode> {
+template <typename Sample, unsigned O, access setter, access getter>
+class history_base
+    : public helpers::order_based_container<Sample, O, order_metrics<O>::HISTORY,
+                                   setter, getter> {
   static_assert(std::is_floating_point_v<Sample>);
-  using Super = OrderBasedContainer<Sample, O, OrderMetrics<O>::HISTORY,
-                                    setMode, getMode>;
+  using Super = helpers::order_based_container<Sample, O, order_metrics<O>::HISTORY,
+                                      setter, getter>;
 
 public:
-  BaseHistory() noexcept = default;
-  template <typename T, AccessMode set1, AccessMode get1>
+  history_base() noexcept = default;
+  template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Sample, T>)
-  explicit BaseHistory(const BaseHistory<T, O, set1, get1> &source) noexcept
+  explicit history_base(const history_base<T, O, set1, get1> &source) noexcept
       : Super(source) {}
 
-  template <typename T, AccessMode set1, AccessMode get1>
+  template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Sample, T>)
-  BaseHistory &operator=(const BaseHistory<T, O, set1, get1> &source) noexcept {
+  history_base &operator=(const history_base<T, O, set1, get1> &source) noexcept {
     Super::operator=(source);
     return *this;
   }
@@ -234,32 +240,32 @@ public:
  * </code>
  * @tparam Coefficient the type of coefficient, which must be floating point.
  * @tparam O the filter order.
- * @tparam setMode describes how setting values behaves.
- * @tparam getMode describes how getting values behaves.
+ * @tparam setter describes how setting values behaves.
+ * @tparam getter describes how getting values behaves.
  */
-template <typename Coefficient, unsigned O, AccessMode setMode,
-          AccessMode getMode>
-class BaseCoefficients
-    : public OrderBasedContainer<Coefficient, O, OrderMetrics<O>::COEFFICIENTS,
-                                 setMode, getMode> {
+template <typename Coefficient, unsigned O, access setter,
+          access getter>
+class coefficients_base
+    : public helpers::order_based_container<
+          Coefficient, O, order_metrics<O>::COEFFICIENTS, setter, getter> {
   static_assert(std::is_floating_point_v<Coefficient>);
   using Super =
-      OrderBasedContainer<Coefficient, O, OrderMetrics<O>::COEFFICIENTS,
-                          setMode, getMode>;
+      helpers::order_based_container<Coefficient, O, order_metrics<O>::COEFFICIENTS,
+                            setter, getter>;
 
 public:
-  BaseCoefficients() noexcept = default;
+  coefficients_base() noexcept = default;
 
-  template <typename T, AccessMode set1, AccessMode get1>
+  template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Coefficient, T>)
-  explicit BaseCoefficients(
-      const BaseCoefficients<T, O, set1, get1> &source) noexcept
+  explicit coefficients_base(
+      const coefficients_base<T, O, set1, get1> &source) noexcept
       : Super(source) {}
 
-  template <typename T, AccessMode set1, AccessMode get1>
+  template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Coefficient, T>)
-  BaseCoefficients &
-  operator=(const BaseCoefficients<T, O, set1, get1> &source) noexcept {
+  coefficients_base &
+  operator=(const coefficients_base<T, O, set1, get1> &source) noexcept {
     Super::operator=(source);
     return *this;
   }
@@ -274,49 +280,48 @@ public:
    * @param input The input to filter.
    * @return The filtered value.
    */
-  template <typename S, AccessMode set1, AccessMode get1>
-  S filter_single(BaseHistory<S, O, set1, get1> &history,
-                  const S &input) const {
+  template <typename S, access set1, access get1>
+  S filter(history_base<S, O, set1, get1> &history, const S &input) const {
     S Y = 0;
     S xN0 = input;
     S yN0 = 0.0;
     size_t i, j;
     for (i = 0, j = 1; i < O; i++, j++) {
-      const S xN1 = history.getX(i);
-      const S yN1 = history.getY(i);
-      history.setX(i, xN0);
+      const S xN1 = history.get_x(i);
+      const S yN1 = history.get_y(i);
+      history.set_x(i, xN0);
       xN0 = xN1;
-      history.setY(i, Y);
+      history.set_y(i, Y);
       Y = yN1;
-      yN0 += xN1 * Super::getX(j) + yN1 * Super::getY(j);
+      yN0 += xN1 * Super::get_x(j) + yN1 * Super::get_y(j);
     }
-    yN0 += Super::getX(0) * input;
+    yN0 += Super::get_x(0) * input;
 
-    history.setY(0, yN0);
+    history.set_y(0, yN0);
 
     return yN0;
   }
 
-  template <typename S, AccessMode set1, AccessMode get1>
+  template <typename S, access set1, access get1>
     requires(O == 2)
-  void biquad_single_set(BaseHistory<S, 2, set1, get1> &h, const S &x,
-                         S &y) const {
-    y = Super::getX(0) * x + //
-        Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
-        Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1);
+  void biquad_in_place(history_base<S, 2, set1, get1> &h, const S &x,
+                       S &y) const {
+    y = Super::get_x(0) * x + //
+        Super::get_x(1) * h.get_x(0) + Super::get_x(2) * h.get_x(1) +
+        Super::get_y(1) * h.get_y(0) + Super::get_y(2) * h.get_y(1);
 
     h.push(x, y);
   }
 
-  template <typename S, AccessMode set1, AccessMode get1>
+  template <typename S, access set1, access get1>
     requires(O == 2)
-  S biquad_single(BaseHistory<S, 2, set1, get1> &h, const S &x) const {
-    h.setX(1,
-           Super::getX(0) * x + //
-               Super::getX(1) * h.getX(0) + Super::getX(2) * h.getX(1) +
-               Super::getY(1) * h.getY(0) + Super::getY(2) * h.getY(1));
+  S biquad(history_base<S, 2, set1, get1> &h, const S &x) const {
+    h.set_x(1,
+           Super::get_x(0) * x + //
+               Super::get_x(1) * h.get_x(0) + Super::get_x(2) * h.get_x(1) +
+               Super::get_y(1) * h.get_y(0) + Super::get_y(2) * h.get_y(1));
     h.pushYInX2(x);
-    return h.getY(0);
+    return h.get_y(0);
   }
 
   /**
@@ -336,14 +341,13 @@ public:
    * order long.
    */
   template <typename S>
-  void filter_forward(const size_t count, S *__restrict in,
-                      S *__restrict out) const {
+  void forward(const size_t count, S *__restrict in, S *__restrict out) const {
     constexpr auto ORDER = Super::order();
     const size_t end = count + ORDER;
     for (size_t n = ORDER; n < end; ++n) {
-      S yN = Super::getX(0) * in[n];
+      S yN = Super::get_x(0) * in[n];
       for (size_t j = 1; j <= ORDER; j++) {
-        yN += in[n - j] * Super::getX(j) + out[n - j] * Super::getY(j);
+        yN += in[n - j] * Super::get_x(j) + out[n - j] * Super::get_y(j);
       }
       out[n] = yN;
     }
@@ -365,15 +369,15 @@ public:
    * @param out An array of output samples that is at least count + 2 long.
    */
   template <typename S>
-  void filter_forward_biquad(const size_t count, S *__restrict in,
-                             S *__restrict out) const
+  void forward_biquad(const size_t count, S *__restrict in,
+                      S *__restrict out) const
     requires(O == 2)
   {
     const size_t end = count + 2;
     for (size_t n = 2; n < end; ++n) {
-      out[n] = Super::getX(0) * in[n]                                    //
-               + Super::getX(1) * in[n - 1] + Super::getX(2) * in[n - 2] //
-               + Super::getY(1) * out[n - 1] + Super::getY(2) * out[n - 2];
+      out[n] = Super::get_x(0) * in[n]                                    //
+               + Super::get_x(1) * in[n - 1] + Super::get_x(2) * in[n - 2] //
+               + Super::get_y(1) * out[n - 1] + Super::get_y(2) * out[n - 2];
     }
   }
 
@@ -395,8 +399,7 @@ public:
    * order long.
    */
   template <typename S>
-  static void filter_forward_next(size_t count, S *__restrict in,
-                                  S *__restrict out) {
+  static void forward_next(size_t count, S *__restrict in, S *__restrict out) {
     constexpr auto ORDER = Super::order();
     const size_t end = count + ORDER;
     std::copy(in + count, in + end, in);
@@ -421,14 +424,13 @@ public:
    * order long.
    */
   template <typename S>
-  void filter_backward(const size_t count, S *__restrict in,
-                       S *__restrict out) const {
+  void backward(const size_t count, S *__restrict in, S *__restrict out) const {
     constexpr auto ORDER = Super::order();
 
     for (size_t n = count - 1, i = 0; i < count; --n, --i) {
-      S yN = Super::getX(0) * in[n];
+      S yN = Super::get_x(0) * in[n];
       for (size_t j = 1; j <= ORDER; j++) {
-        yN += in[n + j] * Super::getX(j) + out[n + j] * Super::getY(j);
+        yN += in[n + j] * Super::get_x(j) + out[n + j] * Super::get_y(j);
       }
       out[n] = yN;
     }
@@ -451,14 +453,14 @@ public:
    * order long.
    */
   template <typename S>
-  void filter_backward_biquad(const size_t count, S *__restrict in,
-                              S *__restrict out) const
+  void backward_biquad(const size_t count, S *__restrict in,
+                       S *__restrict out) const
     requires(O == 2)
   {
     for (size_t n = count - 1, i = 0; i < count; --n, --i) {
-      out[n] = Super::getX(0) * in[n]                                    //
-               + Super::getX(1) * in[n + 1] + Super::getX(2) * in[n + 2] //
-               + Super::getY(1) * out[n + 1] + Super::getY(2) * out[n + 2];
+      out[n] = Super::get_x(0) * in[n]                                    //
+               + Super::get_x(1) * in[n + 1] + Super::get_x(2) * in[n + 2] //
+               + Super::get_y(1) * out[n + 1] + Super::get_y(2) * out[n + 2];
     }
   }
 
@@ -480,8 +482,7 @@ public:
    * order long.
    */
   template <typename S>
-  static void filter_backward_next(size_t count, S *__restrict in,
-                                   S *__restrict out) {
+  static void backward_next(size_t count, S *__restrict in, S *__restrict out) {
     constexpr auto ORDER = Super::order();
     std::copy(in, in + ORDER, in + count);
     std::copy(out, out + ORDER, out + count);
@@ -489,12 +490,12 @@ public:
 };
 
 template <typename Coefficient, unsigned O>
-using Coefficients = BaseCoefficients<Coefficient, O, AccessMode::UNCHECKED,
-                                      AccessMode::UNCHECKED>;
+using coefficients = coefficients_base<Coefficient, O, access::UNCHECKED,
+                                      access::UNCHECKED>;
 
 template <typename Sample, unsigned O>
-using History =
-    BaseHistory<Sample, O, AccessMode::UNCHECKED, AccessMode::UNCHECKED>;
+using history =
+    history_base<Sample, O, access::UNCHECKED, access::UNCHECKED>;
 
 } // namespace audiofilter::iir
 
