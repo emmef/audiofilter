@@ -187,55 +187,6 @@ struct biquad {
     f.set_y(2, a0r * (alpha - 1.0));
     return f;
   }
-
-  template <typename coefficient, access set, access get>
-    requires(std::is_floating_point_v<coefficient>)
-  static void parametric(coefficients_base<coefficient, 2, set, get> &f,
-                         const double fc, const double gain,
-                         const double bandwidth,
-                         const double sample_frequency) {
-    f = parametric(fc, gain, bandwidth, sample_frequency);
-  }
-
-  template <typename coefficient, access set, access get>
-    requires(std::is_floating_point_v<coefficient>)
-  static void low_shelve(coefficients_base<coefficient, 2, set, get> &f,
-                         const double fc, const double gain, const double slope,
-                         const double sample_frequency) {
-    f = low_shelve(fc, gain, slope, sample_frequency);
-  }
-
-  template <typename coefficient, access set, access get>
-    requires(std::is_floating_point_v<coefficient>)
-  static void high_shelve(coefficients_base<coefficient, 2, set, get> &f,
-                          const double fc, const double gain,
-                          const double slope, const double sample_frequency) {
-    f = high_shelve(fc, gain, slope, sample_frequency);
-  }
-
-  template <typename coefficient, access set, access get>
-    requires(std::is_floating_point_v<coefficient>)
-  static void low_pass(coefficients_base<coefficient, 2, set, get> &f,
-                       const double fc, const double bandwidth,
-                       const double sample_frequency) {
-    f = low_pass(fc, bandwidth, sample_frequency);
-  }
-
-  template <typename coefficient, access set, access get>
-    requires(std::is_floating_point_v<coefficient>)
-  static void high_pass(coefficients_base<coefficient, 2, set, get> &f,
-                        const double fc, const double bandwidth,
-                        const double sample_frequency) {
-    f = high_pass(fc, bandwidth, sample_frequency);
-  }
-
-  template <typename coefficient, access set, access get>
-    requires(std::is_floating_point_v<coefficient>)
-  static void band_pass(coefficients_base<coefficient, 2, set, get> &f,
-                        const double fc, const double bandwidth,
-                        const double sample_frequency) {
-    f = band_pass(fc, bandwidth, sample_frequency);
-  }
 };
 
 
