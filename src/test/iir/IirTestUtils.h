@@ -168,11 +168,12 @@ get_random_coefficients() {
 }
 
 template <typename F>
-static bool are_within_epsilon(const F expected, const F actual, const F epsilon) {
+static bool are_within_epsilon(const F expected, const F actual, const F epsilon, F &max_delta) {
   if (expected == actual) {
     return true;
   }
   const F delta = std::fabs(expected - actual);
+  max_delta = std::max(max_delta, delta);
   return delta <= epsilon;
 }
 } // namespace audiofilter::test

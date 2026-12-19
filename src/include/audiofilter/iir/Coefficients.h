@@ -32,8 +32,15 @@ namespace audiofilter::iir {
  */
 static constexpr unsigned MAX_ORDER = 32;
 
+/**
+ * Describes how range checks are handled for coefficients and history.
+ */
 enum class access { UNCHECKED, CHECKED, THROW };
 
+/**
+ *
+ * @tparam O
+ */
 template <unsigned O> class order_metrics {
 public:
   static_assert(O > 0 && O <= MAX_ORDER);
@@ -44,10 +51,8 @@ public:
 
 namespace helpers {
 
-
 template <typename Data, unsigned ORDER, unsigned COUNT,
-          access setter = access::CHECKED,
-          access getter = access::CHECKED>
+          access setter = access::CHECKED, access getter = access::CHECKED>
 class order_based_container {
   static_assert(COUNT >= ORDER);
   static constexpr size_t ALLOC = 2ZU * COUNT;
@@ -184,12 +189,12 @@ public:
  * @tparam getter describes how getting values behaves.
  */
 template <typename Sample, unsigned O, access setter, access getter>
-class history_base
-    : public helpers::order_based_container<Sample, O, order_metrics<O>::HISTORY,
-                                   setter, getter> {
+class history_base : public helpers::order_based_container<
+                         Sample, O, order_metrics<O>::HISTORY, setter, getter> {
   static_assert(std::is_floating_point_v<Sample>);
-  using Super = helpers::order_based_container<Sample, O, order_metrics<O>::HISTORY,
-                                      setter, getter>;
+  using Super =
+      helpers::order_based_container<Sample, O, order_metrics<O>::HISTORY,
+                                     setter, getter>;
 
 public:
   history_base() noexcept = default;
@@ -200,7 +205,8 @@ public:
 
   template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Sample, T>)
-  history_base &operator=(const history_base<T, O, set1, get1> &source) noexcept {
+  history_base &
+  operator=(const history_base<T, O, set1, get1> &source) noexcept {
     Super::operator=(source);
     return *this;
   }
@@ -243,17 +249,29 @@ public:
  * @tparam setter describes how setting values behaves.
  * @tparam getter describes how getting values behaves.
  */
-template <typename Coefficient, unsigned O, access setter,
-          access getter>
+template <typename Coefficient, unsigned O, access setter, access getter>
 class coefficients_base
     : public helpers::order_based_container<
           Coefficient, O, order_metrics<O>::COEFFICIENTS, setter, getter> {
   static_assert(std::is_floating_point_v<Coefficient>);
-  using Super =
-      helpers::order_based_container<Coefficient, O, order_metrics<O>::COEFFICIENTS,
-                            setter, getter>;
+  using Super = helpers::order_based_container<
+      Coefficient, O, order_metrics<O>::COEFFICIENTS, setter, getter>;
 
 public:
+  static constexpr bool is_biquad_order = O == 2;
+
+  /**
+   * The BiQuad implementation is somewhat faster and more accurate, so
+   * coefficients_base falls back to that implementation when ORDER is 2.
+   * To allow for equivalence testing, this fallback behavior can be
+   * disabled.
+   */
+#ifndef IIR_BIQUAD_FALLBACK_DISABLE
+  static constexpr bool use_biquad_fallback = is_biquad_order;
+#else
+  static constexpr bool use_biquad_fallback = false;
+#endif
+
   coefficients_base() noexcept = default;
 
   template <typename T, access set1, access get1>
@@ -281,6 +299,7 @@ public:
    * @return The filtered value.
    */
   template <typename S, access set1, access get1>
+    requires(!use_biquad_fallback)
   S filter(history_base<S, O, set1, get1> &history, const S &input) const {
     S Y = 0;
     S xN0 = input;
@@ -303,7 +322,24 @@ public:
   }
 
   template <typename S, access set1, access get1>
-    requires(O == 2)
+    requires(use_biquad_fallback)
+  S filter(history_base<S, O, set1, get1> &history, const S &input) const {
+    return biquad(history, input);
+  }
+
+  template <typename S, access set1, access get1>
+    requires(is_biquad_order)
+  S biquad(history_base<S, 2, set1, get1> &h, const S &x) const {
+    h.set_x(1,
+            Super::get_x(0) * x + //
+                Super::get_x(1) * h.get_x(0) + Super::get_x(2) * h.get_x(1) +
+                Super::get_y(1) * h.get_y(0) + Super::get_y(2) * h.get_y(1));
+    h.pushYInX2(x);
+    return h.get_y(0);
+  }
+
+  template <typename S, access set1, access get1>
+    requires(is_biquad_order)
   void biquad_in_place(history_base<S, 2, set1, get1> &h, const S &x,
                        S &y) const {
     y = Super::get_x(0) * x + //
@@ -311,17 +347,6 @@ public:
         Super::get_y(1) * h.get_y(0) + Super::get_y(2) * h.get_y(1);
 
     h.push(x, y);
-  }
-
-  template <typename S, access set1, access get1>
-    requires(O == 2)
-  S biquad(history_base<S, 2, set1, get1> &h, const S &x) const {
-    h.set_x(1,
-           Super::get_x(0) * x + //
-               Super::get_x(1) * h.get_x(0) + Super::get_x(2) * h.get_x(1) +
-               Super::get_y(1) * h.get_y(0) + Super::get_y(2) * h.get_y(1));
-    h.pushYInX2(x);
-    return h.get_y(0);
   }
 
   /**
@@ -341,6 +366,7 @@ public:
    * order long.
    */
   template <typename S>
+    requires(!use_biquad_fallback)
   void forward(const size_t count, S *__restrict in, S *__restrict out) const {
     constexpr auto ORDER = Super::order();
     const size_t end = count + ORDER;
@@ -351,6 +377,13 @@ public:
       }
       out[n] = yN;
     }
+  }
+
+  // Fallback when using biquad.
+  template <typename S>
+    requires(use_biquad_fallback)
+  void forward(const size_t count, S *__restrict in, S *__restrict out) const {
+    forward_biquad(count, in, out);
   }
 
   /**
@@ -371,11 +404,11 @@ public:
   template <typename S>
   void forward_biquad(const size_t count, S *__restrict in,
                       S *__restrict out) const
-    requires(O == 2)
+    requires(is_biquad_order)
   {
     const size_t end = count + 2;
     for (size_t n = 2; n < end; ++n) {
-      out[n] = Super::get_x(0) * in[n]                                    //
+      out[n] = Super::get_x(0) * in[n]                                     //
                + Super::get_x(1) * in[n - 1] + Super::get_x(2) * in[n - 2] //
                + Super::get_y(1) * out[n - 1] + Super::get_y(2) * out[n - 2];
     }
@@ -424,7 +457,9 @@ public:
    * order long.
    */
   template <typename S>
-  void backward(const size_t count, S *__restrict in, S *__restrict out) const {
+  void backward(const size_t count, S *__restrict in, S *__restrict out) const
+    requires(!use_biquad_fallback)
+  {
     constexpr auto ORDER = Super::order();
 
     for (size_t n = count - 1, i = 0; i < count; --n, --i) {
@@ -435,6 +470,15 @@ public:
       out[n] = yN;
     }
   }
+
+  // Fallback when using biquad.
+  template <typename S>
+  void backward(const size_t count, S *__restrict in, S *__restrict out) const
+    requires(use_biquad_fallback)
+  {
+    backward_biquad(count, in, out);
+  }
+
   /**
    * Filters, backwards in time, \c count samples of an array of input samples
    * to an array of output samples, both of (at least) length (\c count + 2).
@@ -458,7 +502,7 @@ public:
     requires(O == 2)
   {
     for (size_t n = count - 1, i = 0; i < count; --n, --i) {
-      out[n] = Super::get_x(0) * in[n]                                    //
+      out[n] = Super::get_x(0) * in[n]                                     //
                + Super::get_x(1) * in[n + 1] + Super::get_x(2) * in[n + 2] //
                + Super::get_y(1) * out[n + 1] + Super::get_y(2) * out[n + 2];
     }
@@ -490,12 +534,11 @@ public:
 };
 
 template <typename Coefficient, unsigned O>
-using coefficients = coefficients_base<Coefficient, O, access::UNCHECKED,
-                                      access::UNCHECKED>;
+using coefficients =
+    coefficients_base<Coefficient, O, access::UNCHECKED, access::UNCHECKED>;
 
 template <typename Sample, unsigned O>
-using history =
-    history_base<Sample, O, access::UNCHECKED, access::UNCHECKED>;
+using history = history_base<Sample, O, access::UNCHECKED, access::UNCHECKED>;
 
 } // namespace audiofilter::iir
 

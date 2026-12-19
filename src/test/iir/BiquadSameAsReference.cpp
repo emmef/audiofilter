@@ -1,6 +1,10 @@
 //
 // Created by michel on 12/18/26.
 //
+
+
+#define IIR_BIQUAD_FALLBACK_DISABLE true
+
 #include "IirTestUtils.h"
 #include <array>
 #include <audiofilter/iir/Coefficients.h>
@@ -56,13 +60,14 @@ getFirstDifferentSamplePosition(filter &reference,
   std::array<bq_t, INPUT_SIZE> expected_output = {};
   std::array<bq_t, INPUT_SIZE> actual_output = {};
   history h; // this CANNOT be moved ot inner scope
+  bq_t max_delta = 0;
   for (size_t i = 0; i < INPUT_SIZE; i++) {
     const auto &x = input[i];
     const bq_t expected = biquad_run(&reference, x);
     const bq_t actual = instance.single(h, x);
     expected_output[i] = expected;
     actual_output[i] = actual;
-    if (!audiofilter::test::are_within_epsilon(expected, actual, EPSILON)) {
+    if (!audiofilter::test::are_within_epsilon(expected, actual, EPSILON, max_delta)) {
       printf("Reference and actual calculations not the same: %zu  % 1.8e  % "
              "1.8e  (%1.8e)\n",
              i, expected_output[i], actual_output[i],
@@ -70,6 +75,7 @@ getFirstDifferentSamplePosition(filter &reference,
       return &x - input.begin();
     }
   }
+  printf("Max delta for %s is %1.8e\n", typeid(impl).name(), max_delta);
   return -1;
 }
 
