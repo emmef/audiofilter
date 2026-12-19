@@ -28,7 +28,7 @@ install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.pc DESTINATION ${CMAKE_INSTALL
 
 
 # Define headers
-set(PROJECT_HEADERS src/include/audiofilter/iir/Coefficients.h)
+set(PROJECT_HEADERS src/include/audiofilter/iir/coefficients.h)
 
 # Test target
 

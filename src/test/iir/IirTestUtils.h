@@ -6,7 +6,7 @@
 #define AUDIOFILTER_IIRTESTUTILS_H
 
 #include <atomic>
-#include <audiofilter/iir/Coefficients.h>
+#include <audiofilter/iir/coefficients.h>
 #include <random>
 
 namespace audiofilter::test {

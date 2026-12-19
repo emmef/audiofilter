@@ -11,7 +11,7 @@
 
 #include "IirTestUtils.h"
 #include <array>
-#include <audiofilter/iir/Coefficients.h>
+#include <audiofilter/iir/coefficients.h>
 #include <biquad/biquad.h>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
