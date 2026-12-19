@@ -23,7 +23,9 @@ protected:
     return coefficients_.biquad(h, in);
   }
 
-  S single_biquad_set(iir::history<S, O> &h, const S &in) const requires(O == 2){
+  S single_biquad_set(iir::history<S, O> &h, const S &in) const
+    requires(O == 2)
+  {
     S y;
     coefficients_.biquad_in_place(h, in, y);
     return y;
@@ -35,7 +37,9 @@ protected:
   }
 
   void forward_biquad(const size_t count, const S *__restrict in,
-                      S *__restrict out) const requires(O == 2){
+                      S *__restrict out) const
+    requires(O == 2)
+  {
     coefficients_.forward_biquad(count, in, out);
   }
 
@@ -45,7 +49,9 @@ protected:
   }
 
   void backward_biquad(const size_t count, const S *__restrict in,
-                       S *__restrict out) const requires(O == 2){
+                       S *__restrict out) const
+    requires(O == 2)
+  {
     coefficients_.backward_biquad(count, in, out);
   }
 
@@ -61,7 +67,8 @@ public:
     forward_default(count, in, out);
   }
 
-  void forward_next(size_t count, const S *__restrict in, S *__restrict out) const {
+  void forward_next(size_t count, const S *__restrict in,
+                    S *__restrict out) const {
     iir::coefficients<C, O>::forward_next(count, in, out);
   }
 
@@ -70,13 +77,12 @@ public:
     backward_default(count, in, out);
   };
 
-  void backward_next(size_t count, const S *__restrict in, S *__restrict out) const {
+  void backward_next(size_t count, const S *__restrict in,
+                     S *__restrict out) const {
     iir::coefficients<C, O>::backward_next(count, in, out);
   }
 
-  virtual const char * name() const {
-    return "invoke_coefficients_default";
-  }
+  virtual const char *name() const { return "invoke_coefficients_default"; }
 
   virtual ~invoke_coefficients() = default;
 };
@@ -98,19 +104,18 @@ public:
     invoke_coefficients<C, S, 2>::backward_biquad(count, in, out);
   };
 
-  const char * name() const override {
-    return "invoke_coefficients_biquad";
-  }
+  const char *name() const override { return "invoke_coefficients_biquad"; }
 };
 
 template <typename C, typename S>
-class invoke_coefficients_biquad_in_place : public invoke_coefficients_biquad<C, S> {
+class invoke_coefficients_biquad_in_place
+    : public invoke_coefficients_biquad<C, S> {
 public:
   S single(iir::history<S, 2> &h, const S &in) const override {
     return invoke_coefficients<C, S, 2>::single_biquad_set(h, in);
   }
 
-  const char * name() const override {
+  const char *name() const override {
     return "invoke_coefficients_biquad_in_place";
   };
 };
@@ -145,15 +150,13 @@ static const std::array<Sample, INPUT_SIZE> &get_impulse_input() {
 }
 
 template <typename Coeff, unsigned O>
-const iir::coefficients<Coeff, O> &
-get_random_coefficients() {
+const iir::coefficients<Coeff, O> &get_random_coefficients() {
   constexpr Coeff factor = 2.0 / RAND_MAX;
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
   static iir::coefficients<Coeff, O> coefficients;
 
   if (!flag.test_and_set()) {
-    std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> generated = {
-      0};
+    std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> generated = {0};
     static std::minstd_rand0 generator;
     generated.fill(0);
     size_t i = 0;
@@ -186,12 +189,26 @@ get_random_coefficients() {
 }
 
 template <typename F>
-static bool are_within_epsilon(const F expected, const F actual, const F epsilon, F &max_delta) {
+static bool are_within_epsilon(const long double expected,
+                               const long double actual,
+                               const long double epsilon, F &max_delta)
+  requires(std::is_floating_point_v<F>)
+{
   if (expected == actual) {
     return true;
   }
-  const F delta = std::fabs(expected - actual);
-  max_delta = std::max(max_delta, delta);
+  const long double delta = std::fabs(expected - actual);
+  max_delta = static_cast<F>(std::max(static_cast<long double>(max_delta), delta));
+  return delta <= epsilon;
+}
+
+static bool are_within_epsilon(const long double expected,
+                               const long double actual,
+                               const long double epsilon) {
+  if (expected == actual) {
+    return true;
+  }
+  const long double delta = std::fabs(expected - actual);
   return delta <= epsilon;
 }
 } // namespace audiofilter::test

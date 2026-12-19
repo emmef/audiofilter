@@ -70,14 +70,13 @@ getFirstDifferentSamplePosition(filter &reference,
     expected_output[i] = expected;
     actual_output[i] = actual;
     if (!audiofilter::test::are_within_epsilon(expected, actual, EPSILON, max_delta)) {
-      printf("Reference and actual calculations not the same: %zu  % 1.8e  % "
-             "1.8e  (%1.8e)\n",
+      printf("%s(%s): reference and actual calculations not the same: %zu  % 1.8e  % "
+             "1.8e  (%1.8e)\n", instance.name(), inputDescription,
              i, expected_output[i], actual_output[i],
              expected_output[i] - actual_output[i]);
       return &x - input.begin();
     }
   }
-  printf("Max delta (Biquad ↔ coefficients; samples=%zu of %s) for %s is %1.8e\n", INPUT_SIZE, inputDescription, instance.name(), max_delta);
   return -1;
 }
 

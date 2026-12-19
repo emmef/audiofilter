@@ -28,7 +28,9 @@ install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.pc DESTINATION ${CMAKE_INSTALL
 
 
 # Define headers
-set(PROJECT_HEADERS src/include/audiofilter/iir/coefficients.h)
+set(PROJECT_HEADERS
+        src/include/audiofilter/iir/coefficients.h
+        src/include/audiofilter/iir/biquad.h)
 
 # Test target
 
@@ -40,9 +42,10 @@ set(TEST_ALL ${PROJECT_HEADERS}
         reference/butterworth/bwlp.c
         reference/butterworth/iir.h
         reference/butterworth/liir.c
-        src/test/iir/BiquadSameAsReference.cpp
+        src/test/iir/biquad_calculations_verify_with_reference.cpp
         src/test/iir/IirTestUtils.h
-        src/test/iir/BlockSameAsSingle.cpp)
+        src/test/iir/block_calculations_verify_with_single.cpp
+        src/test/iir/biquad_coefficients_verify_with_reference.cpp)
 
 if (Catch2_FOUND)
     # Create unit tests. This executable will not be installed.
