@@ -19,7 +19,7 @@
 #include <iostream>
 
 static constexpr double EPSILON = 1e-12;
-static constexpr size_t TEST_SAMPLES = 4;
+static constexpr size_t TEST_SAMPLES = 192000;
 
 template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
   requires(std::is_base_of_v<

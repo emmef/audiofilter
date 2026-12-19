@@ -178,10 +178,11 @@ const iir::coefficients<Coeff, O> &get_random_coefficients() {
     for (auto &x : generated) {
       x /= absSum;
     }
-
-    for (size_t i = 0; i <= O; i++) {
-      coefficients.set_y(i, generated[i]);
-      coefficients.set_x(i, generated[i + O + 1]);
+    for (i = 0; i <= O; i++) {
+      coefficients.set_x(i, generated[i]);
+    }
+    for (size_t j = 1; j <= O ; ++j, ++i) {
+      coefficients.set_y(j, generated[i]);
     }
   }
 

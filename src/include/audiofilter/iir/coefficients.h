@@ -53,56 +53,103 @@ public:
 
 namespace helpers {
 
-template <typename Data, unsigned ORDER, unsigned COUNT,
-          access setter = access::CHECKED, access getter = access::CHECKED>
+template <typename Data, unsigned X_COUNT, unsigned Y_COUNT,
+          bool Y_STARTS_AT_ONE, access setter = access::CHECKED,
+          access getter = access::CHECKED>
 class order_based_container {
-  static_assert(COUNT >= ORDER);
-  static constexpr size_t ALLOC = 2ZU * COUNT;
+  static constexpr size_t ALLOC = X_COUNT + Y_COUNT;
+  static_assert(ALLOC > X_COUNT && ALLOC > Y_COUNT);
+  static constexpr size_t Y_MIN_INDEX = Y_STARTS_AT_ONE ? 1 : 0;
 
-  template <unsigned OFFSET>
+  template <bool is_x>
   Data get(const unsigned index) const noexcept
     requires(getter != access::THROW)
   {
     if constexpr (getter == access::UNCHECKED) {
-      return data_[index + OFFSET];
-    } else if (index < COUNT) {
-      return data_[index + OFFSET];
+      if constexpr (is_x) {
+        return data_[index];
+      } else {
+        return data_[index + X_COUNT - Y_MIN_INDEX];
+      }
+    } else if constexpr (is_x) {
+      if (index < X_COUNT) {
+        return data_[index];
+      }
+    } else if constexpr (Y_STARTS_AT_ONE) {
+      if (index != 0 && index <= Y_COUNT) {
+        return data_[index + X_COUNT - Y_MIN_INDEX];
+      }
+    } else if (index < Y_COUNT) {
+      return data_[index + X_COUNT];
     }
     return 0;
   }
 
-  template <unsigned OFFSET>
+  template <bool is_x>
   void set(const unsigned index, const Data value) noexcept
     requires(setter != access::THROW)
   {
     if constexpr (setter == access::UNCHECKED) {
-      data_[index + OFFSET] = value;
-    } else if (index < COUNT) {
-      data_[index + OFFSET] = value;
+      if constexpr (is_x) {
+        data_[index] = value;
+      } else {
+        data_[index + X_COUNT - Y_MIN_INDEX] = value;
+      }
+    } else if constexpr (is_x) {
+      if (index < X_COUNT) {
+        data_[index] = value;
+      }
+    } else if constexpr (Y_STARTS_AT_ONE) {
+      if (index != 0 && index <= Y_COUNT) {
+        data_[index + X_COUNT - Y_MIN_INDEX] = value;
+      }
+    } else if (index < Y_COUNT) {
+      data_[index + X_COUNT] = value;
     }
   }
 
-  template <unsigned OFFSET>
+  template <bool is_x>
   Data get(const unsigned index) const
     requires(getter == access::THROW)
   {
-    if (index < COUNT) {
-      return data_[index + OFFSET];
+    if constexpr (is_x) {
+      if (index < X_COUNT) {
+        return data_[index];
+      }
+    } else if constexpr (Y_STARTS_AT_ONE) {
+      if (index != 0 && index <= Y_COUNT) {
+        return data_[index + X_COUNT - Y_MIN_INDEX];
+      }
+    } else if (index < Y_COUNT) {
+      return data_[index + X_COUNT];
     }
-    throw std::out_of_range("OrderContainer<" + std::to_string(order()) +
-                            (OFFSET == 0 ? ">.get_x(" : ">.get_y(") +
+    throw std::out_of_range("OrderContainer<" + std::to_string(X_COUNT) + "," +
+                            std::to_string(Y_COUNT) +
+                            (is_x ? ">.get_x(" : ">.get_y(") +
                             std::to_string(index) + ")");
   }
 
-  template <unsigned OFFSET>
+  template <bool is_x>
   void set(const int index, const Data value)
     requires(setter == access::THROW)
   {
-    if (index < COUNT) {
-      data_[index + OFFSET] = value;
+    if constexpr (is_x) {
+      if (index < X_COUNT) {
+        data_[index] = value;
+        return;
+      }
+    } else if constexpr (!Y_STARTS_AT_ONE) {
+      if (index != 0 && index <= Y_COUNT) {
+        data_[index + X_COUNT - Y_MIN_INDEX] = value;
+        return;
+      }
+    } else if (index < Y_COUNT) {
+      data_[index + X_COUNT] = value;
+      return;
     }
-    throw std::out_of_range("OrderContainer<" + std::to_string(order()) +
-                            (OFFSET == 0 ? ">.set_x(" : ">.set_y(") +
+    throw std::out_of_range("OrderContainer<" + std::to_string(X_COUNT) + "," +
+                            std::to_string(Y_COUNT) +
+                            (is_x ? ">.set_x(" : ">.set_y(") +
                             std::to_string(index) + ")");
   }
 
@@ -111,67 +158,67 @@ protected:
 
 public:
   order_based_container() noexcept { data_.fill(0); }
-  static constexpr unsigned order() noexcept { return ORDER; }
 
   Data get_x(const unsigned index) const noexcept
     requires(getter != access::THROW)
   {
-    return get<0>(index);
+    return get<true>(index);
   }
 
   Data get_x(const unsigned index) const
     requires(getter == access::THROW)
   {
-    return get<0>(index);
+    return get<true>(index);
   }
 
   Data get_y(const unsigned index) const noexcept
     requires(getter != access::THROW)
   {
-    return get<COUNT>(index);
+    return get<false>(index);
   }
 
   Data get_y(const unsigned index) const
     requires(getter == access::THROW)
   {
-    return get<COUNT>(index);
+    return get<false>(index);
   }
 
   void set_x(const int index, const Data value)
     requires(setter == access::THROW)
   {
-    set<0>(index, value);
+    set<true>(index, value);
   }
 
   void set_x(const unsigned index, const Data value) noexcept
     requires(setter != access::THROW)
   {
-    set<0>(index, value);
+    set<true>(index, value);
   }
 
   void set_y(const unsigned index, const Data value)
     requires(setter == access::THROW)
   {
-    set<COUNT>(index, value);
+    set<false>(index, value);
   }
 
   void set_y(const unsigned index, const Data value) noexcept
     requires(setter != access::THROW)
   {
-    set<COUNT>(index, value);
+    set<false>(index, value);
   }
 
   template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Data, T>)
   explicit order_based_container(
-      const order_based_container<T, ORDER, COUNT, set1, get1> &source) noexcept
+      const order_based_container<T, X_COUNT, Y_COUNT, Y_STARTS_AT_ONE, set1,
+                                  get1> &source) noexcept
       : data_(source.data_) {}
 
   template <typename T, access set1, access get1>
     requires(std::is_trivially_assignable_v<Data, T>)
   order_based_container &
-  operator=(const order_based_container<T, ORDER, COUNT, set1, get1>
-                &source) noexcept {
+  operator=(const order_based_container<T, X_COUNT, Y_COUNT, Y_STARTS_AT_ONE,
+                                        set1, get1> &source) noexcept {
     data_ = source.data_;
     return *this;
   }
@@ -191,12 +238,14 @@ public:
  * @tparam getter describes how getting values behaves.
  */
 template <typename Sample, unsigned O, access setter, access getter>
-class history_base : public helpers::order_based_container<
-                         Sample, O, order_metrics<O>::HISTORY, setter, getter> {
+class history_base
+    : public helpers::order_based_container<Sample, order_metrics<O>::HISTORY,
+                                            order_metrics<O>::HISTORY, false,
+                                            setter, getter> {
   static_assert(std::is_floating_point_v<Sample>);
   using Super =
       helpers::order_based_container<Sample, O, order_metrics<O>::HISTORY,
-                                     setter, getter>;
+                                     false, setter, getter>;
 
 public:
   history_base() noexcept = default;
@@ -253,14 +302,16 @@ public:
  */
 template <typename Coefficient, unsigned O, access setter, access getter>
 class coefficients_base
-    : public helpers::order_based_container<
-          Coefficient, O, order_metrics<O>::COEFFICIENTS, setter, getter> {
+    : public helpers::order_based_container<Coefficient,
+                                            order_metrics<O>::COEFFICIENTS, O,
+                                            true, setter, getter> {
   static_assert(std::is_floating_point_v<Coefficient>);
   using Super = helpers::order_based_container<
-      Coefficient, O, order_metrics<O>::COEFFICIENTS, setter, getter>;
+      Coefficient, order_metrics<O>::COEFFICIENTS, O, true, setter, getter>;
 
 public:
   static constexpr bool is_biquad_order = O == 2;
+  static constexpr unsigned order() { return O; }
 
   /**
    * The BiQuad implementation is somewhat faster and more accurate, so
@@ -371,7 +422,7 @@ public:
     requires(!use_biquad_fallback)
   void forward(const size_t count, const S *__restrict in,
                S *__restrict out) const {
-    constexpr auto ORDER = Super::order();
+    constexpr auto ORDER = order();
     const size_t end = count + ORDER;
     for (size_t n = ORDER; n < end; ++n) {
       S yN = Super::get_x(0) * in[n];
@@ -465,7 +516,7 @@ public:
                 S *__restrict out) const
     requires(!use_biquad_fallback)
   {
-    constexpr auto ORDER = Super::order();
+    constexpr auto ORDER = order();
 
     for (size_t n = count - 1, i = 0; i < count; --n, ++i) {
       S yN = Super::get_x(0) * in[n];
