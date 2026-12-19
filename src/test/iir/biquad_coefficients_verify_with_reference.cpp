@@ -51,7 +51,6 @@ struct test_scenario_base {
   }
 
   bool perform_all() {
-    std::cout << "running " << description() << std::endl;
     static constexpr double fs = 44100;
     static constexpr double pi = 0.5 * fs;
     static constexpr double start = 0.0008 * fs;

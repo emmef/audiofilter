@@ -44,13 +44,11 @@ static ptrdiff_t forward_is_same_as_single(const std::array<S, SAMPLES> &samples
   for (const auto &x : samples) {
     single_output[o++] = implementation.single(history, x);
   }
-  S max_delta = 0;
   for (int i = ORDER; i < SAMPLES + ORDER; ++i) {
-    if (!audiofilter::test::are_within_epsilon(block_output.at(i), single_output.at(i), TYPED_EPSILON, max_delta)) {
+    if (!audiofilter::test::are_within_epsilon(block_output.at(i), single_output.at(i), TYPED_EPSILON)) {
       return i - ORDER;
     }
   }
-  std::cout << "Max delta (forward same as single; order=" << ORDER << "; samples=" << SAMPLES << " of " << samplesDescription << ") for " << implementation.name() << " " << max_delta  << std::endl;
 
   return -1;
 }
@@ -124,13 +122,11 @@ static ptrdiff_t backward_is_same_as_single(const std::array<S, SAMPLES> &sample
   for (size_t i = 0, j = SAMPLES - 1; i < SAMPLES; ++i, --j) {
     single_output[j] = implementation.single(history, input[j]);
   }
-  S max_delta = 0;
   for (int i = ORDER; i < SAMPLES + ORDER; ++i) {
-    if (!audiofilter::test::are_within_epsilon(block_output.at(i), single_output.at(i), TYPED_EPSILON, max_delta)) {
+    if (!audiofilter::test::are_within_epsilon(block_output.at(i), single_output.at(i), TYPED_EPSILON)) {
       return i - ORDER;
     }
   }
-  std::cout << "Max delta (backward same as single; order=" << ORDER << "; samples=" << SAMPLES << " of " << samplesDescription << ") for " << implementation.name() << " " << max_delta  << std::endl;
 
   return -1;
 }
