@@ -1,9 +1,27 @@
-//
-// Created by michel on 12/20/26.
-//
-
-#ifndef AUDIOFILTER_ARRAYS_H
-#define AUDIOFILTER_ARRAYS_H
+#ifndef AUDIOFILTER_UTIL_M_ARRAYS_H
+#define AUDIOFILTER_UTIL_M_ARRAYS_H
+/*
+ * audiofilter/util/arrays.h
+ *
+ * Added by michel on 2026-12-20.
+ * Copyright (C) 2026 Michel Fleur.
+ *
+ * Part of the AudioFilter library.
+ * Source https://github.com/emmef/audiofilter
+ * Email audiofilter@emmef.org
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #include <array>
 #include <iostream>
@@ -223,4 +241,4 @@ struct checked_array {
 
 } // namespace audiofilter::util
 
-#endif // AUDIOFILTER_ARRAYS_H
+#endif // AUDIOFILTER_UTIL_M_ARRAYS_H
