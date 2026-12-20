@@ -33,6 +33,7 @@ namespace audiofilter::iir {
  */
 static constexpr unsigned MAX_ORDER = 32;
 
+
 struct range_check_names {
   static const char *history_x() { return "history.x_"; }
   static const char *history_y() { return "history.y_"; }
@@ -44,7 +45,7 @@ struct range_check_names {
  * Describes history samples for an infinite response or "recursive" filter of
  * order <code>O</code>.
  *
- * See @class coefficients_base
+ * See @class filter_base
  *
  * @tparam Sample the type of sample, which must be floating point.
  * @tparam O the filter order.
@@ -139,7 +140,7 @@ public:
  */
 template <typename Coefficient, unsigned O, util::range_check check>
   requires(O < MAX_ORDER && std::is_floating_point_v<Coefficient>)
-class coefficients_base {
+class filter_base {
 
 protected:
   util::checked_array<Coefficient, O + 1, false, check,
@@ -165,19 +166,19 @@ public:
   static constexpr bool use_biquad_fallback = false;
 #endif
 
-  coefficients_base() noexcept = default;
+  filter_base() noexcept = default;
 
-  explicit coefficients_base(const Coefficient &filled_with)
+  explicit filter_base(const Coefficient &filled_with)
       : x_(filled_with), y_(filled_with) {}
 
   template <typename T, util::range_check other_check>
-  explicit coefficients_base(
-      const coefficients_base<T, O, other_check> &source) noexcept
+  explicit filter_base(
+      const filter_base<T, O, other_check> &source) noexcept
       : x_(source.get_x_data()), y_(source.get_y_data()) {}
 
   template <typename T, util::range_check other_check>
-  coefficients_base &
-  operator=(const coefficients_base<T, O, other_check> &source) noexcept {
+  filter_base &
+  operator=(const filter_base<T, O, other_check> &source) noexcept {
     x_ = source.get_x_data();
     y_ = source.get_y_data();
     return *this;
@@ -461,8 +462,8 @@ public:
 };
 
 template <typename Coefficient, unsigned O>
-using coefficients =
-    coefficients_base<Coefficient, O, util::range_check::UNCHECKED>;
+using filter =
+    filter_base<Coefficient, O, util::range_check::UNCHECKED>;
 
 template <typename Sample, unsigned O>
 using history = history_base<Sample, O, util::range_check::UNCHECKED>;

@@ -34,7 +34,7 @@ static ptrdiff_t forward_is_same_as_single(const std::array<S, SAMPLES> &samples
   single_output.fill(0);
   audiofilter::iir::history<S,ORDER> history(0);
   impl implementation;
-  implementation.coefficients() = audiofilter::test::get_random_coefficients<C, ORDER>();
+  implementation.filter() = audiofilter::test::get_random_coefficients<C, ORDER>();
 
   std::copy(samples.begin(), samples.end(), input.begin() + ORDER);
   implementation.forward(SAMPLES, input.begin(), block_output.begin());
@@ -67,7 +67,7 @@ static ptrdiff_t forward_is_same_as_single_impulse() {
 }
 
 
-TEST_CASE("coefficients.forward() yields same as pers-sample coefficients.filter(): noise", "[iir]") {
+TEST_CASE("filter.forward() yields same as pers-sample filter.filter(): noise", "[iir]") {
   REQUIRE(forward_is_same_as_single_noise<double, double, TEST_SAMPLES, 1, audiofilter::test::invoke_coefficients<double, double, 1>>() == -1);
   REQUIRE(forward_is_same_as_single_noise<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients<double, double, 2>>() == -1);
   REQUIRE(forward_is_same_as_single_noise<double, double, TEST_SAMPLES, 3, audiofilter::test::invoke_coefficients<double, double, 3>>() == -1);
@@ -78,7 +78,7 @@ TEST_CASE("coefficients.forward() yields same as pers-sample coefficients.filter
   REQUIRE(forward_is_same_as_single_noise<double, double, TEST_SAMPLES, 8, audiofilter::test::invoke_coefficients<double, double, 8>>() == -1);
 }
 
-TEST_CASE("coefficients.forward() yields same as pers-sample coefficients.filter(): impulse", "[iir]") {
+TEST_CASE("filter.forward() yields same as pers-sample filter.filter(): impulse", "[iir]") {
   REQUIRE(forward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 1, audiofilter::test::invoke_coefficients<double, double, 1>>() == -1);
   REQUIRE(forward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients<double, double, 2>>() == -1);
   REQUIRE(forward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 3, audiofilter::test::invoke_coefficients<double, double, 3>>() == -1);
@@ -89,11 +89,11 @@ TEST_CASE("coefficients.forward() yields same as pers-sample coefficients.filter
   REQUIRE(forward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 8, audiofilter::test::invoke_coefficients<double, double, 8>>() == -1);
 }
 
-TEST_CASE("coefficients.forward_biquad() yields same as pers-sample coefficients.biquad(): noise", "[iir]") {
+TEST_CASE("filter.forward_biquad() yields same as pers-sample filter.biquad(): noise", "[iir]") {
   REQUIRE(forward_is_same_as_single_noise<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients_biquad<double, double>>() == -1);
 }
 
-TEST_CASE("coefficients.forward_biquad() yields same as pers-sample coefficients.biquad(): impulse", "[iir]") {
+TEST_CASE("filter.forward_biquad() yields same as pers-sample filter.biquad(): impulse", "[iir]") {
   REQUIRE(forward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients_biquad<double, double>>() == -1);
 }
 
@@ -112,7 +112,7 @@ static ptrdiff_t backward_is_same_as_single(const std::array<S, SAMPLES> &sample
   single_output.fill(0);
   audiofilter::iir::history<S,ORDER> history(0);
   impl implementation;
-  implementation.coefficients() = audiofilter::test::get_random_coefficients<C, ORDER>();
+  implementation.filter() = audiofilter::test::get_random_coefficients<C, ORDER>();
   std::copy(samples.begin(), samples.end(), input.begin() + ORDER);
   std::reverse(input.begin(), input.end());
 
@@ -145,7 +145,7 @@ static ptrdiff_t backward_is_same_as_single_impulse() {
 }
 
 
-TEST_CASE("coefficients.backward() yields same as pers-sample coefficients.filter(): noise", "[iir]") {
+TEST_CASE("filter.backward() yields same as pers-sample filter.filter(): noise", "[iir]") {
   REQUIRE(backward_is_same_as_single_noise<double, double, TEST_SAMPLES, 1, audiofilter::test::invoke_coefficients<double, double, 1>>() == -1);
   REQUIRE(backward_is_same_as_single_noise<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients<double, double, 2>>() == -1);
   REQUIRE(backward_is_same_as_single_noise<double, double, TEST_SAMPLES, 3, audiofilter::test::invoke_coefficients<double, double, 3>>() == -1);
@@ -156,7 +156,7 @@ TEST_CASE("coefficients.backward() yields same as pers-sample coefficients.filte
   REQUIRE(backward_is_same_as_single_noise<double, double, TEST_SAMPLES, 8, audiofilter::test::invoke_coefficients<double, double, 8>>() == -1);
 }
 
-TEST_CASE("coefficients.backward() yields same as pers-sample coefficients.filter(): impulse", "[iir]") {
+TEST_CASE("filter.backward() yields same as pers-sample filter.filter(): impulse", "[iir]") {
   REQUIRE(backward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 1, audiofilter::test::invoke_coefficients<double, double, 1>>() == -1);
   REQUIRE(backward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients<double, double, 2>>() == -1);
   REQUIRE(backward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 3, audiofilter::test::invoke_coefficients<double, double, 3>>() == -1);
@@ -167,10 +167,10 @@ TEST_CASE("coefficients.backward() yields same as pers-sample coefficients.filte
   REQUIRE(backward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 8, audiofilter::test::invoke_coefficients<double, double, 8>>() == -1);
 }
 
-TEST_CASE("coefficients.backward_biquad() yields same as pers-sample coefficients.biquad(): noise", "[iir]") {
+TEST_CASE("filter.backward_biquad() yields same as pers-sample filter.biquad(): noise", "[iir]") {
   REQUIRE(backward_is_same_as_single_noise<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients_biquad<double, double>>() == -1);
 }
 
-TEST_CASE("coefficients.backward_biquad() yields same as pers-sample coefficients.biquad(): impulse", "[iir]") {
+TEST_CASE("filter.backward_biquad() yields same as pers-sample filter.biquad(): impulse", "[iir]") {
   REQUIRE(backward_is_same_as_single_impulse<double, double, TEST_SAMPLES, 2, audiofilter::test::invoke_coefficients_biquad<double, double>>() == -1);
 }

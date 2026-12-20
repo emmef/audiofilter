@@ -12,51 +12,51 @@
 namespace audiofilter::test {
 
 template <typename C, typename S, unsigned O> class invoke_coefficients {
-  iir::coefficients<C, O> coefficients_;
+  iir::filter<C, O> filter_;
 
 protected:
   S filter_single(iir::history<S, O> &h, const S &in) const {
-    return coefficients_.filter(h, in);
+    return filter_.filter(h, in);
   }
 
   S single_biquad(iir::history<S, O> &h, const S &in) const {
-    return coefficients_.biquad(h, in);
+    return filter_.biquad(h, in);
   }
 
   S single_biquad_set(iir::history<S, O> &h, const S &in) const
     requires(O == 2)
   {
     S y;
-    coefficients_.biquad_in_place(h, in, y);
+    filter_.biquad_in_place(h, in, y);
     return y;
   }
 
   void forward_default(const size_t count, const S *__restrict in,
                        S *__restrict out) const {
-    coefficients_.forward(count, in, out);
+    filter_.forward(count, in, out);
   }
 
   void forward_biquad(const size_t count, const S *__restrict in,
                       S *__restrict out) const
     requires(O == 2)
   {
-    coefficients_.forward_biquad(count, in, out);
+    filter_.forward_biquad(count, in, out);
   }
 
   void backward_default(const size_t count, const S *__restrict in,
                         S *__restrict out) const {
-    coefficients_.backward(count, in, out);
+    filter_.backward(count, in, out);
   }
 
   void backward_biquad(const size_t count, const S *__restrict in,
                        S *__restrict out) const
     requires(O == 2)
   {
-    coefficients_.backward_biquad(count, in, out);
+    filter_.backward_biquad(count, in, out);
   }
 
 public:
-  iir::coefficients<C, O> &coefficients() { return coefficients_; }
+  iir::filter<C, O> &filter() { return filter_; }
 
   virtual S single(iir::history<S, O> &h, const S &in) const {
     return filter_single(h, in);
@@ -69,7 +69,7 @@ public:
 
   void forward_next(size_t count, const S *__restrict in,
                     S *__restrict out) const {
-    iir::coefficients<C, O>::forward_next(count, in, out);
+    iir::filter<C, O>::forward_next(count, in, out);
   }
 
   virtual void backward(size_t count, const S *__restrict in,
@@ -79,7 +79,7 @@ public:
 
   void backward_next(size_t count, const S *__restrict in,
                      S *__restrict out) const {
-    iir::coefficients<C, O>::backward_next(count, in, out);
+    iir::filter<C, O>::backward_next(count, in, out);
   }
 
   virtual const char *name() const { return "invoke_coefficients_default"; }
@@ -150,10 +150,10 @@ static const std::array<Sample, INPUT_SIZE> &get_impulse_input() {
 }
 
 template <typename Coeff, unsigned O>
-const iir::coefficients<Coeff, O> &get_random_coefficients() {
+const iir::filter<Coeff, O> &get_random_coefficients() {
   constexpr Coeff factor = 2.0 / RAND_MAX;
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
-  static iir::coefficients<Coeff, O> coefficients;
+  static iir::filter<Coeff, O> filter_;
 
   if (!flag.test_and_set()) {
     std::array<Coeff, O * 2 + 1> generated = {0};
@@ -179,14 +179,14 @@ const iir::coefficients<Coeff, O> &get_random_coefficients() {
       x /= absSum;
     }
     for (i = 0; i <= O; i++) {
-      coefficients.set_x(i, generated[i]);
+      filter_.set_x(i, generated[i]);
     }
     for (size_t j = 1; j <= O ; ++j, ++i) {
-      coefficients.set_y(j, generated[i]);
+      filter_.set_y(j, generated[i]);
     }
   }
 
-  return coefficients;
+  return filter_;
 }
 
 template <typename F>
