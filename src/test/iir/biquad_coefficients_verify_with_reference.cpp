@@ -32,11 +32,11 @@ namespace {
 
 struct test_scenario_base {
 
-  virtual std::string description() const {
+  [[nodiscard]] virtual std::string description() const {
     return "biquad coefficient reference test";
   }
 
-  bool check_valid(const coefficients &coefficients_, const reference &reference_) {
+  [[nodiscard]] bool check_valid(const coefficients &coefficients_, const reference &reference_) const {
     if (are_equal(coefficients_, reference_)) {
       return true;
     }
@@ -55,11 +55,14 @@ struct test_scenario_base {
     static constexpr double pi = 0.5 * fs;
     static constexpr double start = 0.0008 * fs;
     static constexpr double step = 2.0;
-    for (double fc = start; fc < pi; fc *= step) {
+    double fc = start;
+    do {
       if (!perform_test(fc, fs)) {
         return false;
       }
+      fc *= step;
     }
+    while (fc < pi);
     return true;
   }
 
@@ -70,13 +73,13 @@ struct test_scenario_base {
 
 struct test_scenario_pass : public test_scenario_base {
 
-  std::string description() const final {
+  [[nodiscard]] std::string description() const final {
     std::string result;
     result.append(name()).append("(bandwidth)");
     return result;
   }
 
-  virtual std::string name() const = 0;
+  [[nodiscard]] virtual std::string name() const = 0;
   virtual coefficients calculate(double fc, double fs, double bandwidth) = 0;
   virtual biquad reference(double fc, double fs, double bandwidth) = 0;
 
@@ -102,7 +105,7 @@ struct test_scenario_pass : public test_scenario_base {
 };
 
 struct test_scenario_low_pass : public test_scenario_pass {
-  std::string name() const final { return "low_pass"; }
+  [[nodiscard]] std::string name() const final { return "low_pass"; }
   coefficients calculate(double fc, double fs, double bandwidth) final {
     return biquad_calculator::low_pass(fc, bandwidth, fs);
   }

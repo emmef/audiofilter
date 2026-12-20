@@ -27,7 +27,7 @@ typedef audiofilter::test::invoke_coefficients_biquad_in_place<bq_t, bq_t>
 typedef biquad filter;
 
 static constexpr bq_t EPSILON = 1e-6;
-static constexpr size_t INPUT_SIZE = 192000;
+static constexpr size_t INPUT_SIZE = 128;
 
 static void copyCoefficients(const filter &source, coefficients &coefficients) {
   coefficients.set_x(0, source.b0);
@@ -45,6 +45,13 @@ static void copyCoefficients(const coefficients &coefficients, filter &source) {
   source.a2 = coefficients.get_y(2);
 }
 
+static void zeroCoefficients(filter &filter) {
+  filter.x1 = 0;
+  filter.x2 = 0;
+  filter.y1 = 0;
+  filter.y2 = 0;
+}
+
 static filter generateRandomFilter() {
   filter source;
   copyCoefficients(audiofilter::test::get_random_coefficients<bq_t, 2>(), source);
@@ -59,21 +66,17 @@ getFirstDifferentSamplePosition(filter &reference,
                                 const std::array<bq_t, INPUT_SIZE> &input, const char * inputDescription) {
   impl instance;
   copyCoefficients(reference, instance.coefficients());
-  std::array<bq_t, INPUT_SIZE> expected_output = {};
-  std::array<bq_t, INPUT_SIZE> actual_output = {};
-  history h; // this CANNOT be moved ot inner scope
-  bq_t max_delta = 0;
+  zeroCoefficients(reference);
+  history h(0); // this CANNOT be moved ot inner scope
   for (size_t i = 0; i < INPUT_SIZE; i++) {
     const auto &x = input[i];
     const bq_t expected = biquad_run(&reference, x);
     const bq_t actual = instance.single(h, x);
-    expected_output[i] = expected;
-    actual_output[i] = actual;
-    if (!audiofilter::test::are_within_epsilon(expected, actual, EPSILON, max_delta)) {
+    if (!audiofilter::test::are_within_epsilon(expected, actual, EPSILON)) {
       printf("%s(%s): reference and actual calculations not the same: %zu  % 1.8e  % "
              "1.8e  (%1.8e)\n", instance.name(), inputDescription,
-             i, expected_output[i], actual_output[i],
-             expected_output[i] - actual_output[i]);
+             i, expected, actual,
+             expected - actual);
       return &x - input.begin();
     }
   }

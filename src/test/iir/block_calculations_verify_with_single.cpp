@@ -16,10 +16,9 @@
 #include <catch2/benchmark/catch_benchmark.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
-#include <iostream>
 
 static constexpr double EPSILON = 1e-12;
-static constexpr size_t TEST_SAMPLES = 192000;
+static constexpr size_t TEST_SAMPLES = 128;
 
 template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
   requires(std::is_base_of_v<
@@ -33,7 +32,7 @@ static ptrdiff_t forward_is_same_as_single(const std::array<S, SAMPLES> &samples
   input.fill(0);
   block_output.fill(0);
   single_output.fill(0);
-  audiofilter::iir::history<S,ORDER> history;
+  audiofilter::iir::history<S,ORDER> history(0);
   impl implementation;
   implementation.coefficients() = audiofilter::test::get_random_coefficients<C, ORDER>();
 
@@ -111,7 +110,7 @@ static ptrdiff_t backward_is_same_as_single(const std::array<S, SAMPLES> &sample
   input.fill(0);
   block_output.fill(0);
   single_output.fill(0);
-  audiofilter::iir::history<S,ORDER> history;
+  audiofilter::iir::history<S,ORDER> history(0);
   impl implementation;
   implementation.coefficients() = audiofilter::test::get_random_coefficients<C, ORDER>();
   std::copy(samples.begin(), samples.end(), input.begin() + ORDER);

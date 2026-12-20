@@ -156,7 +156,7 @@ const iir::coefficients<Coeff, O> &get_random_coefficients() {
   static iir::coefficients<Coeff, O> coefficients;
 
   if (!flag.test_and_set()) {
-    std::array<Coeff, iir::order_metrics<O>::COEFFICIENTS * 2> generated = {0};
+    std::array<Coeff, O * 2 + 1> generated = {0};
     static std::minstd_rand0 generator;
     generated.fill(0);
     size_t i = 0;
