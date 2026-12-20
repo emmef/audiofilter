@@ -31,7 +31,6 @@ static constexpr bool force_check_abort = true;
 static constexpr bool force_check_abort = false;
 #endif
 
-
 enum class range_check { UNCHECKED, IGNORED, THROW };
 typedef const char *(*range_check_name)();
 
@@ -90,7 +89,8 @@ static const value &get_at(const value *array,
     if (is_valid_index<size, count, one_based>(index)) {
       return array[actual_index<size, one_based>(index)];
     }
-    std::cerr << create_range_check_failure_message<size, count, one_based, category, READ>(index)
+    std::cerr << create_range_check_failure_message<size, count, one_based,
+                                                    category, READ>(index)
               << std::endl;
     abort();
   } else {
@@ -104,7 +104,8 @@ static const value &get_at(const value *array,
         return ZERO;
       } else {
         throw std::range_error(
-            create_range_check_failure_message<size, count, one_based, category, READ>(index));
+            create_range_check_failure_message<size, count, one_based, category,
+                                               READ>(index));
       }
     }
   }
@@ -121,8 +122,8 @@ static void set_at(value *array, const size index,
     if (is_valid_index<size, count, one_based>(index)) {
       array[actual_index<size, one_based>(index)] = new_value;
     } else {
-      std::cerr << create_range_check_failure_message<size, count, one_based, category, WRITE>(
-                       index)
+      std::cerr << create_range_check_failure_message<size, count, one_based,
+                                                      category, WRITE>(index)
                 << std::endl;
       abort();
     }
@@ -134,7 +135,8 @@ static void set_at(value *array, const size index,
         array[actual_index<size, one_based>(index)] = new_value;
       } else if constexpr (acc == range_check::THROW) {
         throw std::range_error(
-            create_range_check_failure_message<size, count, one_based, category, WRITE>(index));
+            create_range_check_failure_message<size, count, one_based, category,
+                                               WRITE>(index));
       }
     }
   }
@@ -170,26 +172,44 @@ struct checked_array {
     array.fill(filled_with);
   }
 
-  template<range_check acc, range_check_name cat>
-  explicit checked_array(const checked_array<value, count, one_based, acc, cat> &source) noexcept {
+  template <range_check acc, range_check_name cat>
+  explicit checked_array(
+      const checked_array<value, count, one_based, acc, cat> &source) noexcept
+      : array(source.array) {}
+
+  template <range_check acc, range_check_name cat>
+  checked_array &operator=(
+      const checked_array<value, count, one_based, acc, cat> &source) noexcept {
     array = source.array;
+    return *this;
   }
 
-  template<range_check acc, range_check_name cat>
-  checked_array&operator=(const checked_array<value, count, one_based, acc, cat> &source) noexcept {
-    array = source.array;
+  template <typename T, range_check acc, range_check_name cat>
+  explicit checked_array(
+      const checked_array<T, count, one_based, acc, cat> &source) noexcept {
+    operator=(source);
+  }
+
+  template <typename T, range_check acc, range_check_name cat>
+  checked_array &operator=(
+      const checked_array<T, count, one_based, acc, cat> &source) noexcept {
+    auto output = array.begin();
+    for (const auto &in : source.array) {
+      *output++ = in;
+    }
     return *this;
   }
 
   const value &get(const size_t index) const
       noexcept(check != range_check::THROW) {
-    return get_at<value, size_t, count, one_based, check, category>(array, index);
+    return get_at<value, size_t, count, one_based, check, category>(array,
+                                                                    index);
   }
 
   void set(const size_t index,
            const value &new_value) noexcept(check != range_check::THROW) {
     set_at<value, size_t, count, one_based, check, category>(array, index,
-                                                           new_value);
+                                                             new_value);
   }
 
   const value &operator[](const size_t index) const noexcept {

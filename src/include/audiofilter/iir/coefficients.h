@@ -34,10 +34,10 @@ namespace audiofilter::iir {
 static constexpr unsigned MAX_ORDER = 32;
 
 struct range_check_names {
-  static const char * history_x() { return "history.x_"; }
-  static const char * history_y() { return "history.y_"; }
-  static const char * coefficients_x() { return "coefficients.x_"; }
-  static const char * coefficients_y() { return "coefficients.y_"; }
+  static const char *history_x() { return "history.x_"; }
+  static const char *history_y() { return "history.y_"; }
+  static const char *coefficients_x() { return "coefficients.x_"; }
+  static const char *coefficients_y() { return "coefficients.y_"; }
 };
 
 /**
@@ -61,13 +61,13 @@ public:
 
   history_base() noexcept = default;
 
-  explicit history_base(const Sample &fill_value) noexcept : x_(fill_value), y_(fill_value) {}
+  explicit history_base(const Sample &fill_value) noexcept
+      : x_(fill_value), y_(fill_value) {}
 
   template <typename T, util::range_check other_check>
-    requires(std::is_trivially_assignable_v<Sample, T>)
-  explicit history_base(
-      const history_base<T, O, other_check> &source) noexcept : x_(source.x_), y_(source.y_) {
-  }
+    requires(std::is_assignable_v<Sample, T>)
+  explicit history_base(const history_base<T, O, other_check> &source) noexcept
+      : x_(source.x_), y_(source.y_) {}
 
   template <typename T, util::range_check other_check>
     requires(std::is_trivially_assignable_v<Sample, T>)
@@ -108,18 +108,14 @@ public:
 
   void set_Y(const size_t index,
              const Sample &value) noexcept(check != util::range_check::THROW) {
-    y_set(index, value);
+    y_.set(index, value);
   }
 
-  Sample get_X(const size_t index,
-               const Sample &value) noexcept(check !=
-                                             util::range_check::THROW) {
+  Sample get_X(const size_t index) noexcept(check != util::range_check::THROW) {
     return x_.get(index);
   }
 
-  Sample get_Y(const size_t index,
-               const Sample &value) noexcept(check !=
-                                             util::range_check::THROW) {
+  Sample get_Y(const size_t index) noexcept(check != util::range_check::THROW) {
     return y_.get(index);
   }
 };
@@ -146,8 +142,12 @@ class coefficients_base {
   static_assert(std::is_floating_point_v<Coefficient>);
 
 protected:
-  util::checked_array<Coefficient, O + 1, false, check, range_check_names::coefficients_x> x_;
-  util::checked_array<Coefficient, O, true, check, range_check_names::coefficients_y> y_;
+  util::checked_array<Coefficient, O + 1, false, check,
+                      range_check_names::coefficients_x>
+      x_;
+  util::checked_array<Coefficient, O, true, check,
+                      range_check_names::coefficients_y>
+      y_;
 
 public:
   static constexpr bool is_biquad_order = O == 2;
@@ -167,22 +167,19 @@ public:
 
   coefficients_base() noexcept = default;
 
-  explicit coefficients_base(const Coefficient &filled_with) : x_(filled_with), y_(filled_with) {}
+  explicit coefficients_base(const Coefficient &filled_with)
+      : x_(filled_with), y_(filled_with) {}
 
   template <typename T, util::range_check other_check>
-    requires(std::is_trivially_assignable_v<Coefficient, T>)
   explicit coefficients_base(
-      const coefficients_base<T, O, other_check> &source) noexcept {
-    x_.array = source.x_.array;
-    y_.array = source.y_.array;
-  }
+      const coefficients_base<T, O, other_check> &source) noexcept
+      : x_(source.get_x_data()), y_(source.get_y_data()) {}
 
   template <typename T, util::range_check other_check>
-    requires(std::is_trivially_assignable_v<Coefficient, T>)
   coefficients_base &
   operator=(const coefficients_base<T, O, other_check> &source) noexcept {
-    x_.array = source.x_.array;
-    y_.array = source.y_.array;
+    x_ = source.get_x_data();
+    y_ = source.get_y_data();
     return *this;
   }
 
@@ -192,22 +189,30 @@ public:
   }
 
   template <typename T>
-  void set_x(const size_t index, const T &value) noexcept(check != util::range_check::THROW) {
+  void set_x(const size_t index,
+             const T &value) noexcept(check != util::range_check::THROW) {
     x_.set(index, static_cast<Coefficient>(value));
   }
 
   template <typename T>
-  void set_y(const size_t index, const T &value) noexcept(check != util::range_check::THROW) {
+  void set_y(const size_t index,
+             const T &value) noexcept(check != util::range_check::THROW) {
     y_.set(index, static_cast<Coefficient>(value));
   }
 
-  Coefficient get_x(const size_t index) const noexcept(check != util::range_check::THROW) {
+  Coefficient get_x(const size_t index) const
+      noexcept(check != util::range_check::THROW) {
     return x_.get(index);
   }
 
-  Coefficient get_y(const size_t index) const noexcept(check != util::range_check::THROW) {
+  Coefficient get_y(const size_t index) const
+      noexcept(check != util::range_check::THROW) {
     return y_.get(index);
   }
+
+  auto const &get_x_data() const { return x_; }
+
+  auto const &get_y_data() const { return y_; }
 
   /**
    * Filters a single input, using the history of inputs and outputs for the
