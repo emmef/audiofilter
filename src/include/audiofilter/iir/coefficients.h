@@ -32,7 +32,7 @@ namespace audiofilter::iir {
 /**
  * The maximum order for coefficient sets and filters.
  */
-static constexpr unsigned MAX_ORDER = 32;
+static constexpr size_t MAX_ORDER = 32;
 
 struct frequencies {
   static constexpr double FREQUENCY_MIN = 1e-12;
@@ -105,7 +105,7 @@ struct range_check_names {
  * @tparam setter describes how setting values behaves.
  * @tparam getter describes how getting values behaves.
  */
-template <typename Sample, unsigned O, util::range_check check>
+template <typename Sample, size_t O, util::range_check check>
   requires(O < MAX_ORDER && std::is_floating_point_v<Sample>)
 class history_base {
 
@@ -191,7 +191,7 @@ public:
  * @tparam setter describes how setting values behaves.
  * @tparam getter describes how getting values behaves.
  */
-template <typename Coefficient, unsigned O, util::range_check check>
+template <typename Coefficient, size_t O, util::range_check check>
   requires(O < MAX_ORDER && std::is_floating_point_v<Coefficient>)
 class filter_base {
 
@@ -205,7 +205,7 @@ protected:
 
 public:
   static constexpr bool is_biquad_order = O == 2;
-  static constexpr unsigned order() { return O; }
+  static constexpr size_t order() { return O; }
 
   /**
    * The BiQuad implementation is somewhat faster and more accurate, so
@@ -513,10 +513,10 @@ public:
   }
 };
 
-template <typename Coefficient, unsigned O>
+template <typename Coefficient, size_t O>
 using filter = filter_base<Coefficient, O, util::range_check::UNCHECKED>;
 
-template <typename Sample, unsigned O>
+template <typename Sample, size_t O>
 using history = history_base<Sample, O, util::range_check::UNCHECKED>;
 
 } // namespace audiofilter::iir
