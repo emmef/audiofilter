@@ -5,5 +5,6 @@
 
 static void bla() {
   audiofilter::iir::filter<double, 2> filter;
-  audiofilter::iir::butterworth::setLowPassCoefficients(filter, 0.1, 1.0);
+
+  // audiofilter::iir::butterworth::polynomial;
 }
