@@ -52,8 +52,8 @@ struct range_check_names {
  * @tparam getter describes how getting values behaves.
  */
 template <typename Sample, unsigned O, util::range_check check>
+  requires(O < MAX_ORDER && std::is_floating_point_v<Sample>)
 class history_base {
-  static_assert(std::is_floating_point_v<Sample>);
 
 public:
   util::checked_array<Sample, O, false, check, range_check_names::history_x> x_;
@@ -138,8 +138,8 @@ public:
  * @tparam getter describes how getting values behaves.
  */
 template <typename Coefficient, unsigned O, util::range_check check>
+  requires(O < MAX_ORDER && std::is_floating_point_v<Coefficient>)
 class coefficients_base {
-  static_assert(std::is_floating_point_v<Coefficient>);
 
 protected:
   util::checked_array<Coefficient, O + 1, false, check,
