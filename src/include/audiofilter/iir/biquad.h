@@ -33,28 +33,16 @@ namespace audiofilter::iir {
 
 struct biquad {
 
-  static constexpr double FREQUENCY_MIN = 1e-12;
-  static constexpr double FREQUENCY_MAX = 1e12;
-  static constexpr double FREQUENCY_MAX_RATIO = 1e5;
   static constexpr double SLOPE_MIN = 0.0001;
   static constexpr double SLOPE_MAX = 1.0;
   static constexpr double BANDWIDTH_MIN = 0.0001;
   static constexpr double BANDWIDTH_MAX = 4.0;
 
-  static double get_angular_frequency(const double frequency,
-                                      const double sample_frequency) {
-    const double fs =
-        std::clamp(std::fabs(sample_frequency), FREQUENCY_MIN, FREQUENCY_MAX);
-    double minimum_frequency = fs / FREQUENCY_MAX_RATIO;
-    return 2.0 * M_PI *
-           std::clamp(std::fabs(frequency), minimum_frequency, fs / 2.0) / fs;
-  }
-
   static filter<double, 2> parametric(const double fc, const double gain,
                                             const double bandwidth,
                                             const double sample_frequency) {
 
-    const double angular = get_angular_frequency(fc, sample_frequency);
+    const double angular = frequencies::angular_frequency(fc, sample_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double J = pow(10.0, gain * 0.025);
@@ -76,7 +64,7 @@ struct biquad {
   static filter<double, 2> low_shelve(const double fc, const double gain,
                                             const double slope,
                                             const double sample_frequency) {
-    const double angular = get_angular_frequency(fc, sample_frequency);
+    const double angular = frequencies::angular_frequency(fc, sample_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
@@ -101,7 +89,7 @@ struct biquad {
   static filter<double, 2> high_shelve(const double fc, const double gain,
                                              const double slope,
                                              const double sample_frequency) {
-    const double angular = get_angular_frequency(fc, sample_frequency);
+    const double angular = frequencies::angular_frequency(fc, sample_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
@@ -125,7 +113,7 @@ struct biquad {
   static filter<double, 2> low_pass(const double fc,
                                           const double bandwidth,
                                           const double sample_frequency) {
-    const double angular = get_angular_frequency(fc, sample_frequency);
+    const double angular = frequencies::angular_frequency(fc, sample_frequency);
     const double sn = sin(angular);
     const double cs = cos(angular);
     const double alpha =
@@ -147,7 +135,7 @@ struct biquad {
   static filter<double, 2> high_pass(const double fc,
                                            const double bandwidth,
                                            const double sample_frequency) {
-    const double angular = get_angular_frequency(fc, sample_frequency);
+    const double angular = frequencies::angular_frequency(fc, sample_frequency);
     const double sn = sin(angular);
     const double cs = cos(angular);
     const double alpha =
@@ -169,7 +157,7 @@ struct biquad {
   static filter<double, 2> band_pass(const double fc,
                                            const double bandwidth,
                                            const double sample_frequency) {
-    const double angular = get_angular_frequency(fc, sample_frequency);
+    const double angular = frequencies::angular_frequency(fc, sample_frequency);
     const double sn = sin(angular);
     const double cs = cos(angular);
     const double alpha =
@@ -200,7 +188,7 @@ struct biquad {
     static constexpr double fudgeFrequencyFactor = 0.311971724033356;
     static constexpr double fudgeLowCorrection = 1.209553281779139;
 
-    const double angular = get_angular_frequency(frequency, sample_rate);
+    const double angular = frequencies::angular_frequency(frequency, sample_rate);
 
     const double c = angular / (2.0 * M_PI);
     const double x = fudgeFrequencyFactor / c;

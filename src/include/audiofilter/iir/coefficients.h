@@ -24,6 +24,7 @@
  */
 
 #include <audiofilter/util/arrays.h>
+#include <cmath>
 #include <type_traits>
 
 namespace audiofilter::iir {
@@ -33,6 +34,58 @@ namespace audiofilter::iir {
  */
 static constexpr unsigned MAX_ORDER = 32;
 
+struct frequencies {
+  static constexpr double FREQUENCY_MIN = 1e-12;
+  static constexpr double FREQUENCY_MAX = 1e12;
+  static constexpr double FREQUENCY_MAX_RATIO = 1e5;
+
+  struct unsafe {
+    static double angular_frequency(const double relative_frequency) {
+      return M_PI * 2.0 * relative_frequency;
+    }
+
+    static double clamped_frequency(const double frequency,
+                                    const double sample_frequency) noexcept {
+      return std::clamp(std::fabs(frequency),
+                        sample_frequency / FREQUENCY_MAX_RATIO,
+                        sample_frequency / 2.0);
+    }
+  };
+
+  static double
+  clamped_sample_frequency(const double sample_frequency) noexcept {
+    return std::clamp(std::fabs(sample_frequency), FREQUENCY_MIN,
+                      FREQUENCY_MAX);
+  }
+
+  static double clamped_frequency(const double frequency,
+                                  const double sample_frequency) noexcept {
+    return unsafe::clamped_frequency(
+        frequency, clamped_sample_frequency(sample_frequency));
+  }
+
+  static double clamped_relative_frequency(const double relative_frequency) {
+    return std::clamp(std::fabs(relative_frequency), 1.0 / FREQUENCY_MAX_RATIO,
+                      1.0);
+  }
+
+  static double relative_frequency(const double frequency,
+                                   const double sample_frequency) {
+    const double fs = clamped_sample_frequency(sample_frequency);
+    return unsafe::clamped_frequency(frequency, fs) / fs;
+  }
+
+  static double angular_frequency(const double frequency,
+                                  const double sample_frequency) noexcept {
+    return unsafe::angular_frequency(
+        relative_frequency(frequency, sample_frequency));
+  }
+
+  static double angular_from_relative(const double relative_frequency) noexcept {
+    return unsafe::angular_frequency(
+        clamped_relative_frequency(relative_frequency));
+  }
+};
 
 struct range_check_names {
   static const char *history_x() { return "history.x_"; }
@@ -172,8 +225,7 @@ public:
       : x_(filled_with), y_(filled_with) {}
 
   template <typename T, util::range_check other_check>
-  explicit filter_base(
-      const filter_base<T, O, other_check> &source) noexcept
+  explicit filter_base(const filter_base<T, O, other_check> &source) noexcept
       : x_(source.get_x_data()), y_(source.get_y_data()) {}
 
   template <typename T, util::range_check other_check>
@@ -462,8 +514,7 @@ public:
 };
 
 template <typename Coefficient, unsigned O>
-using filter =
-    filter_base<Coefficient, O, util::range_check::UNCHECKED>;
+using filter = filter_base<Coefficient, O, util::range_check::UNCHECKED>;
 
 template <typename Sample, unsigned O>
 using history = history_base<Sample, O, util::range_check::UNCHECKED>;
