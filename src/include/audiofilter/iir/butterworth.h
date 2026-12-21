@@ -36,14 +36,14 @@ class butterworth {
 
 public:
   template <size_t order>
-  static void low_pass(filter<double, order> &filter, const double frequency,
+  static void low_pass(iir_filter<double, order> &filter, const double frequency,
                        const double scale = 1.0) {
     set_coefficients_one_sided<order, low_pass_calculator<order>>(
         filter, frequency, scale);
   }
 
   template <size_t order>
-  static void high_pass(filter<double, order> &filter, const double frequency,
+  static void high_pass(iir_filter<double, order> &filter, const double frequency,
                         const double scale = 1.0) {
     set_coefficients_one_sided<order, high_pass_calculator<order>>(
         filter, frequency, scale);
@@ -51,7 +51,7 @@ public:
 
   template <size_t order>
     requires(order % 2 == 0)
-  static void band_pass(filter<double, order> &filter, const double fcl,
+  static void band_pass(iir_filter<double, order> &filter, const double fcl,
                         const double fch, const double scale = 1.0) {
     static constexpr size_t corner_order = order / 2;
     set_coefficients_band<corner_order, band_pass_calculator<corner_order>>(
@@ -60,7 +60,7 @@ public:
 
   template <size_t order>
     requires(order % 2 == 0)
-  static void band_stop(filter<double, order> &filter, const double fcl,
+  static void band_stop(iir_filter<double, order> &filter, const double fcl,
                         const double fch, const double scale = 1.0) {
     static constexpr size_t corner_order = order / 2;
     set_coefficients_band<corner_order, band_stop_calculator<corner_order>>(
@@ -81,7 +81,7 @@ public:
 
 private:
   template <size_t order, class sub_class>
-  static void set_coefficients_one_sided(filter<double, order> &filter,
+  static void set_coefficients_one_sided(iir_filter<double, order> &filter,
                                          const double frequency,
                                          const double scale = 1.0) {
     std::array<double, 2 * order> y{};
@@ -98,7 +98,7 @@ private:
   }
 
   template <size_t order, class sub_class>
-  static void set_coefficients_band(filter<double, 2 * order> &filter,
+  static void set_coefficients_band(iir_filter<double, 2 * order> &filter,
                                     const double fcl, double fch,
                                     const double scale = 1.0) {
     static constexpr size_t order_2 = 2 * order;
