@@ -24,24 +24,40 @@
  */
 
 #include <audiofilter/iir/coefficients.h>
-#include <cstring>
 
 namespace audiofilter::iir {
 
-namespace {
+class butterworth {
 
-struct single_order {
+  template <size_t order> struct low_pass_calculator;
+  template <size_t order> struct high_pass_calculator;
 
+public:
+  template <size_t order>
+  static void low_pass(filter<double, order> &filter, const double frequency,
+                       const double scale = 1.0) {
+    set_coefficients<order, low_pass_calculator<order>>(filter, frequency,
+                                                        scale);
+  }
+
+  template <size_t order>
+  static void high_pass(filter<double, order> &filter, const double frequency,
+                        const double scale = 1.0) {
+    set_coefficients<order, high_pass_calculator<order>>(filter, frequency,
+                                                         scale);
+  }
+
+private:
   template <size_t order, class sub_class>
   static void set_coefficients(filter<double, order> &filter,
                                const double frequency,
                                const double scale = 1.0) {
     std::array<double, 2 * order> y;
-    sub_class::template y_coefficients<order>(frequency, y);
+    sub_class::y_coefficients(frequency, y);
     std::array<int, order + 1> x;
-    sub_class::template x_coefficients<order>(x);
+    sub_class::x_coefficients(x);
     const double scaling =
-        scale * sub_class::template x_unity_scaling_factor<order>(frequency);
+        scale * sub_class::x_unity_scaling_factor(frequency);
     for (size_t i = 0; i <= order; ++i) {
       filter.set_x(i, scaling * x[i]);
     }
@@ -49,64 +65,40 @@ struct single_order {
       filter.set_y(i, y[i]);
     }
   }
-};
 
-} // namespace
+  template <size_t order> struct low_pass_calculator {
 
-struct butterworth {
-
-  struct low_pass {
-    template <size_t order>
-    static void set_coefficients(filter<double, order> &filter,
-                                 const double frequency,
-                                 const double scale = 1.0) {
-      single_order::set_coefficients<order, low_pass>(filter, frequency, scale);
-    }
-
-    template <size_t order>
-    static void y_coefficients(double fcf,
+    static void y_coefficients(const double fcf,
                                std::array<double, 2 * order> &dcof) {
-      int k;        // loop variables
-      double theta; // M_PI * fcf / 2.0
-      double st;    // sine of theta
-      double ct;    // cosine of theta
-      double parg;  // pole angle
-      double sparg; // sine of the pole angle
-      double cparg; // cosine of the pole angle
-      double a;     // workspace variable
-
       std::array<double, 2 * order> rcof = {0};
 
-      theta = M_PI * fcf;
-      st = sin(theta);
-      ct = cos(theta);
+      const double theta = M_PI * fcf; // M_PI * fcf / 2.0
+      const double st = sin(theta);    // sine of theta
+      const double ct = cos(theta);    // cosine of theta
 
-      for (k = 0; k < order; ++k) {
-        parg = M_PI * (double)(2 * k + 1) / (double)(2 * order);
-        sparg = sin(parg);
-        cparg = cos(parg);
-        a = 1.0 + st * sparg;
+      for (int k = 0; k < order; ++k) {
+        const double parg = M_PI * static_cast<double>(2 * k + 1) /
+                            static_cast<double>(2 * order); // pole angle
+        const double sparg = sin(parg);    // sine of the pole angle
+        const double cparg = cos(parg);    // cosine of the pole angle
+        const double a = 1.0 + st * sparg; // workspace variable
         rcof[2 * k] = -ct / a;
         rcof[2 * k + 1] = -st * cparg / a;
       }
 
-      polynomial::binomial_multiplication<order>(rcof, dcof);
+      polynomial<order>::binomial_multiplication(rcof, dcof);
 
       dcof[1] = dcof[0];
       dcof[0] = 1.0;
-      for (k = 3; k <= order; ++k)
+      for (int k = 3; k <= order; ++k)
         dcof[k] = dcof[2 * k - 2];
     }
 
-    template <size_t order>
     static void x_coefficients(std::array<int, order + 1> &ccof) {
-      int m;
-      int i;
-
       ccof[0] = 1;
       ccof[1] = order;
-      m = order / 2;
-      for (i = 2; i <= m; ++i) {
+      const int m = order / 2;
+      for (int i = 2; i <= m; ++i) {
         ccof[i] = (order - i + 1) * ccof[i - 1] / i;
         ccof[order - i] = ccof[i];
       }
@@ -114,21 +106,16 @@ struct butterworth {
       ccof[order] = 1;
     }
 
-    template <size_t order> static double x_unity_scaling_factor(double fcf) {
-      int m, k;      // loop variables
-      double omega;  // M_PI * fcf
-      double fomega; // function of omega
-      double parg0;  // zeroth pole angle
-      double sf;     // scaling factor
+    static double x_unity_scaling_factor(const double fcf) {
+      const double omega = M_PI * fcf; // M_PI * fcf
+      double fomega = sin(omega);      // function of omega
+      const double parg0 =
+          M_PI / static_cast<double>(2 * order); // zeroth pole angle
 
-      omega = M_PI * fcf;
-      fomega = sin(omega);
-      parg0 = M_PI / (double)(2 * order);
-
-      m = order / 2;
-      sf = 1.0;
-      for (k = 0; k < order / 2; ++k)
-        sf *= 1.0 + fomega * sin((double)(2 * k + 1) * parg0);
+      double sf = 1.0;
+      for (int k = 0; k < order / 2; ++k) {
+        sf *= 1.0 + fomega * sin(static_cast<double>(2 * k + 1) * parg0);
+      }
 
       fomega = sin(omega / 2.0);
 
@@ -136,50 +123,34 @@ struct butterworth {
         sf *= fomega + cos(omega / 2.0);
       sf = pow(fomega, order) / sf;
 
-      return (sf);
+      return sf;
     }
   };
 
-  struct high_pass {
-    template <size_t order>
-    static void set_coefficients(filter<double, order> &filter,
-                                 const double frequency,
-                                 const double scale = 1.0) {
-      single_order::set_coefficients<order, high_pass>(filter, frequency, scale);
-    }
+  template <size_t order> struct high_pass_calculator {
 
-    template <size_t order>
     static void y_coefficients(double fcf,
                                std::array<double, 2 * order> &dcof) {
-      low_pass::y_coefficients<order>(fcf, dcof);
+      low_pass_calculator<order>::y_coefficients(fcf, dcof);
     }
 
-    template <size_t order>
     static void x_coefficients(std::array<int, order + 1> &ccof) {
-      int i;
+      low_pass_calculator<order>::x_coefficients(ccof);
 
-      low_pass::x_coefficients<order>(ccof);
-
-      for (i = 0; i <= order; ++i)
+      for (int i = 0; i <= order; ++i)
         if (i % 2)
           ccof[i] = -ccof[i];
     }
 
-    template <size_t order> static double x_unity_scaling_factor(double fcf) {
-      int m, k;      // loop variables
-      double omega;  // M_PI * fcf
-      double fomega; // function of omega
-      double parg0;  // zeroth pole angle
-      double sf;     // scaling factor
+    static double x_unity_scaling_factor(const double fcf) {
+      const double omega = M_PI * fcf; // M_PI * fcf
+      double fomega = sin(omega);      // function of omega
+      const double parg0 =
+          M_PI / static_cast<double>(2 * order); // zeroth pole angle
 
-      omega = M_PI * fcf;
-      fomega = sin(omega);
-      parg0 = M_PI / (double)(2 * order);
-
-      m = order / 2;
-      sf = 1.0;
-      for (k = 0; k < order / 2; ++k)
-        sf *= 1.0 + fomega * sin((double)(2 * k + 1) * parg0);
+      double sf = 1.0; // scaling factor
+      for (int k = 0; k < order / 2; ++k)
+        sf *= 1.0 + fomega * sin(static_cast<double>(2 * k + 1) * parg0);
 
       fomega = cos(omega / 2.0);
 
@@ -187,7 +158,7 @@ struct butterworth {
         sf *= fomega + sin(omega / 2.0);
       sf = pow(fomega, order) / sf;
 
-      return (sf);
+      return sf;
     }
   };
   //
@@ -424,7 +395,7 @@ struct butterworth {
   //     }
   //   };
 
-private:
+  template <size_t n>
   struct polynomial {
     /**********************************************************************
       binomial_mult - multiplies a series of binomials together and returns
@@ -456,7 +427,6 @@ private:
             of the array is then 2n.
     */
 
-    template <size_t n>
     static void binomial_multiplication(const std::array<double, 2 * n> &p,
                                         std::array<double, 2 * n> &a) {
       for (int i = 0; i < n; ++i) {
@@ -505,43 +475,44 @@ private:
     //       c  -  Pointer to an array of doubles of length 2n.
     //     */
     //
-    //     static double *trinomial_mult(int n, double *b, double *c) {
-    //       double *a;
+
+    // static double *trinomial_mult(int n, double *b, double *c) {
+    //   double *a;
     //
-    //       a = (double *)calloc(4 * n, sizeof(double));
-    //       if (a == NULL)
-    //         return (NULL);
+    //   a = (double *)calloc(4 * n, sizeof(double));
+    //   if (a == NULL)
+    //     return (NULL);
     //
-    //       a[2] = c[0];
-    //       a[3] = c[1];
-    //       a[0] = b[0];
-    //       a[1] = b[1];
+    //   a[2] = c[0];
+    //   a[3] = c[1];
+    //   a[0] = b[0];
+    //   a[1] = b[1];
     //
-    //       for (int i = 1; i < n; ++i) {
-    //         a[2 * (2 * i + 1)] += c[2 * i] * a[2 * (2 * i - 1)] -
-    //                               c[2 * i + 1] * a[2 * (2 * i - 1) + 1];
-    //         a[2 * (2 * i + 1) + 1] += c[2 * i] * a[2 * (2 * i - 1) + 1] +
-    //                                   c[2 * i + 1] * a[2 * (2 * i - 1)];
+    //   for (int i = 1; i < n; ++i) {
+    //     a[2 * (2 * i + 1)] += c[2 * i] * a[2 * (2 * i - 1)] -
+    //                           c[2 * i + 1] * a[2 * (2 * i - 1) + 1];
+    //     a[2 * (2 * i + 1) + 1] += c[2 * i] * a[2 * (2 * i - 1) + 1] +
+    //                               c[2 * i + 1] * a[2 * (2 * i - 1)];
     //
-    //         for (int j = 2 * i; j > 1; --j) {
-    //           a[2 * j] +=
-    //               b[2 * i] * a[2 * (j - 1)] - b[2 * i + 1] * a[2 * (j - 1) +
-    //               1] + c[2 * i] * a[2 * (j - 2)] - c[2 * i + 1] * a[2 * (j -
-    //               2) + 1];
-    //           a[2 * j + 1] +=
-    //               b[2 * i] * a[2 * (j - 1) + 1] + b[2 * i + 1] * a[2 * (j -
-    //               1)] + c[2 * i] * a[2 * (j - 2) + 1] + c[2 * i + 1] * a[2 *
-    //               (j - 2)];
-    //         }
-    //
-    //         a[2] += b[2 * i] * a[0] - b[2 * i + 1] * a[1] + c[2 * i];
-    //         a[3] += b[2 * i] * a[1] + b[2 * i + 1] * a[0] + c[2 * i + 1];
-    //         a[0] += b[2 * i];
-    //         a[1] += b[2 * i + 1];
-    //       }
-    //
-    //       return (a);
+    //     for (int j = 2 * i; j > 1; --j) {
+    //       a[2 * j] +=
+    //           b[2 * i] * a[2 * (j - 1)] - b[2 * i + 1] * a[2 * (j - 1) +
+    //           1] + c[2 * i] * a[2 * (j - 2)] - c[2 * i + 1] * a[2 * (j -
+    //           2) + 1];
+    //       a[2 * j + 1] +=
+    //           b[2 * i] * a[2 * (j - 1) + 1] + b[2 * i + 1] * a[2 * (j -
+    //           1)] + c[2 * i] * a[2 * (j - 2) + 1] + c[2 * i + 1] * a[2 *
+    //           (j - 2)];
     //     }
+    //
+    //     a[2] += b[2 * i] * a[0] - b[2 * i + 1] * a[1] + c[2 * i];
+    //     a[3] += b[2 * i] * a[1] + b[2 * i + 1] * a[0] + c[2 * i + 1];
+    //     a[0] += b[2 * i];
+    //     a[1] += b[2 * i + 1];
+    //   }
+    //
+    //   return (a);
+    // }
   };
 };
 
