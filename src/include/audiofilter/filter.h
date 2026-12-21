@@ -1,5 +1,6 @@
 #ifndef AUDIOFILTER_M_FILTER_H
 #define AUDIOFILTER_M_FILTER_H
+#include <tuple>
 /*
  * audiofilter/filter.h
  *
@@ -30,6 +31,14 @@ struct filter_single {
   virtual T apply(const T &value) noexcept = 0;
   virtual ~filter_single() = default;
 };
+
+template<typename T>
+filter_single<T> &identity() {
+  struct identity : public filter_single<T> {
+    T apply(const T &value) noexcept final { return value; }
+  } static instance;
+  return instance;
+}
 
 } // namespace audiofilter
 
