@@ -31,33 +31,52 @@ class butterworth {
 
   template <size_t order> struct low_pass_calculator;
   template <size_t order> struct high_pass_calculator;
+  template <size_t order> struct band_pass_calculator;
+  template <size_t order> struct band_stop_calculator;
 
 public:
   template <size_t order>
   static void low_pass(filter<double, order> &filter, const double frequency,
                        const double scale = 1.0) {
-    set_coefficients<order, low_pass_calculator<order>>(filter, frequency,
-                                                        scale);
+    set_coefficients_one_sided<order, low_pass_calculator<order>>(
+        filter, frequency, scale);
   }
 
   template <size_t order>
   static void high_pass(filter<double, order> &filter, const double frequency,
                         const double scale = 1.0) {
-    set_coefficients<order, high_pass_calculator<order>>(filter, frequency,
-                                                         scale);
+    set_coefficients_one_sided<order, high_pass_calculator<order>>(
+        filter, frequency, scale);
+  }
+
+  template <size_t order>
+    requires(order % 2 == 0)
+  static void band_pass(filter<double, order> &filter, const double fcl,
+                        const double fch, const double scale = 1.0) {
+    static constexpr size_t band_order = order / 2;
+    set_coefficients_band<band_order, band_pass_calculator<band_order>>(
+        filter, fcl, fch, scale);
+  }
+
+  template <size_t order>
+    requires(order % 2 == 0)
+  static void band_stop(filter<double, order> &filter, const double fcl,
+                        const double fch, const double scale = 1.0) {
+    static constexpr size_t band_order = order / 2;
+    set_coefficients_band<band_order, band_stop_calculator<band_order>>(
+        filter, fcl, fch, scale);
   }
 
 private:
   template <size_t order, class sub_class>
-  static void set_coefficients(filter<double, order> &filter,
-                               const double frequency,
-                               const double scale = 1.0) {
-    std::array<double, 2 * order> y;
+  static void set_coefficients_one_sided(filter<double, order> &filter,
+                                         const double frequency,
+                                         const double scale = 1.0) {
+    std::array<double, 2 * order> y{};
     sub_class::y_coefficients(frequency, y);
-    std::array<int, order + 1> x;
+    std::array<int, order + 1> x{};
     sub_class::x_coefficients(x);
-    const double scaling =
-        scale * sub_class::x_unity_scaling_factor(frequency);
+    const double scaling = scale * sub_class::x_unity_scaling_factor(frequency);
     for (size_t i = 0; i <= order; ++i) {
       filter.set_x(i, scaling * x[i]);
     }
@@ -66,11 +85,30 @@ private:
     }
   }
 
+  template <size_t order, class sub_class>
+  static void set_coefficients_band(filter<double, 2 * order> &filter,
+                                    const double fcl, double fch,
+                                    const double scale = 1.0) {
+    static constexpr size_t order_2 = 2 * order;
+    std::array<double, order_2> y{};
+    sub_class::y_coefficients(fcl, fch, y);
+    std::array<int, order_2 + 1> x{};
+    sub_class::x_coefficients(fcl, fch, x);
+    const double scaling = scale * sub_class::x_unity_scaling_factor(fcl, fch);
+    for (size_t i = 0; i <= order_2; ++i) {
+      filter.set_x(i, scaling * x[i]);
+    }
+    for (size_t i = 1; i <= order_2; ++i) {
+      filter.set_y(i, y[i]);
+    }
+  }
+
   template <size_t order> struct low_pass_calculator {
 
     static void y_coefficients(const double fcf,
                                std::array<double, 2 * order> &dcof) {
-      std::array<double, 2 * order> rcof = {0};
+      dcof.fill(0);
+      std::array<double, 2 * order> rcof = {};
 
       const double theta = M_PI * fcf; // M_PI * fcf / 2.0
       const double st = sin(theta);    // sine of theta
@@ -95,6 +133,7 @@ private:
     }
 
     static void x_coefficients(std::array<int, order + 1> &ccof) {
+      ccof.fill(0);
       ccof[0] = 1;
       ccof[1] = order;
       const int m = order / 2;
@@ -161,242 +200,151 @@ private:
       return sf;
     }
   };
-  //
-  //   struct band_pass {
-  //     static double *y_coefficients_band_pass(int order, double f1f, double
-  //     f2f) {
-  //       int k;        // loop variables
-  //       double theta; // M_PI * (f2f - f1f) / 2.0
-  //       double cp;    // cosine of phi
-  //       double st;    // sine of theta
-  //       double ct;    // cosine of theta
-  //       double s2t;   // sine of 2*theta
-  //       double c2t;   // cosine 0f 2*theta
-  //       double *rcof; // z^-2 coefficients
-  //       double *tcof; // z^-1 coefficients
-  //       double *dcof; // dk coefficients
-  //       double parg;  // pole angle
-  //       double sparg; // sine of pole angle
-  //       double cparg; // cosine of pole angle
-  //       double a;     // workspace variables
-  //
-  //       cp = cos(M_PI * (f2f + f1f) / 2.0);
-  //       theta = M_PI * (f2f - f1f) / 2.0;
-  //       st = sin(theta);
-  //       ct = cos(theta);
-  //       s2t = 2.0 * st * ct;       // sine of 2*theta
-  //       c2t = 2.0 * ct * ct - 1.0; // cosine of 2*theta
-  //
-  //       rcof = (double *)calloc(2 * order, sizeof(double));
-  //       tcof = (double *)calloc(2 * order, sizeof(double));
-  //
-  //       for (k = 0; k < order; ++k) {
-  //         parg = M_PI * (double)(2 * k + 1) / (double)(2 * order);
-  //         sparg = sin(parg);
-  //         cparg = cos(parg);
-  //         a = 1.0 + s2t * sparg;
-  //         rcof[2 * k] = c2t / a;
-  //         rcof[2 * k + 1] = s2t * cparg / a;
-  //         tcof[2 * k] = -2.0 * cp * (ct + st * sparg) / a;
-  //         tcof[2 * k + 1] = -2.0 * cp * st * cparg / a;
-  //       }
-  //
-  //       dcof = polynomial::trinomial_mult(order, tcof, rcof);
-  //       free(tcof);
-  //       free(rcof);
-  //
-  //       dcof[1] = dcof[0];
-  //       dcof[0] = 1.0;
-  //       for (k = 3; k <= 2 * order; ++k)
-  //         dcof[k] = dcof[2 * k - 2];
-  //       return (dcof);
-  //     }
-  //
-  //     static int *x_coefficients_band_pass(int order) {
-  //       int *tcof;
-  //       int *ccof;
-  //       int i;
-  //
-  //       ccof = (int *)calloc(2 * order + 1, sizeof(int));
-  //       if (ccof == NULL)
-  //         return (NULL);
-  //
-  //       tcof = high_pass::x_coefficients_high_pass(order);
-  //       if (tcof == NULL)
-  //         return (NULL);
-  //
-  //       for (i = 0; i < order; ++i) {
-  //         ccof[2 * i] = tcof[i];
-  //         ccof[2 * i + 1] = 0.0;
-  //       }
-  //       ccof[2 * order] = tcof[order];
-  //
-  //       free(tcof);
-  //       return (ccof);
-  //     }
-  //
-  //     static double x_scaling_factor_band_pass(int order, double f1f,
-  //                                              double f2f) {
-  //       int k;           // loop variables
-  //       double ctt;      // cotangent of theta
-  //       double sfr, sfi; // real and imaginary parts of the scaling factor
-  //       double parg;     // pole angle
-  //       double sparg;    // sine of pole angle
-  //       double cparg;    // cosine of pole angle
-  //       double a, b, c;  // workspace variables
-  //
-  //       ctt = 1.0 / tan(M_PI * (f2f - f1f) / 2.0);
-  //       sfr = 1.0;
-  //       sfi = 0.0;
-  //
-  //       for (k = 0; k < order; ++k) {
-  //         parg = M_PI * (double)(2 * k + 1) / (double)(2 * order);
-  //         sparg = ctt + sin(parg);
-  //         cparg = cos(parg);
-  //         a = (sfr + sfi) * (sparg - cparg);
-  //         b = sfr * sparg;
-  //         c = -sfi * cparg;
-  //         sfr = b - c;
-  //         sfi = a - b - c;
-  //       }
-  //
-  //       return (1.0 / sfr);
-  //     }
-  //   };
-  //
-  //   struct band_stop {
-  //
-  //     /**********************************************************************
-  //       y_coefficients_band_stop - calculates the y coefficients for a
-  //       butterworth bandstop filter. The coefficients are returned as an
-  //       array of doubles.
-  //
-  //     */
-  //
-  //     static double *y_coefficients_band_stop(int order, double f1f, double
-  //     f2f) {
-  //       int k;        // loop variables
-  //       double theta; // M_PI * (f2f - f1f) / 2.0
-  //       double cp;    // cosine of phi
-  //       double st;    // sine of theta
-  //       double ct;    // cosine of theta
-  //       double s2t;   // sine of 2*theta
-  //       double c2t;   // cosine 0f 2*theta
-  //       double *rcof; // z^-2 coefficients
-  //       double *tcof; // z^-1 coefficients
-  //       double *dcof; // dk coefficients
-  //       double parg;  // pole angle
-  //       double sparg; // sine of pole angle
-  //       double cparg; // cosine of pole angle
-  //       double a;     // workspace variables
-  //
-  //       cp = cos(M_PI * (f2f + f1f) / 2.0);
-  //       theta = M_PI * (f2f - f1f) / 2.0;
-  //       st = sin(theta);
-  //       ct = cos(theta);
-  //       s2t = 2.0 * st * ct;       // sine of 2*theta
-  //       c2t = 2.0 * ct * ct - 1.0; // cosine 0f 2*theta
-  //
-  //       rcof = (double *)calloc(2 * order, sizeof(double));
-  //       tcof = (double *)calloc(2 * order, sizeof(double));
-  //
-  //       for (k = 0; k < order; ++k) {
-  //         parg = M_PI * (double)(2 * k + 1) / (double)(2 * order);
-  //         sparg = sin(parg);
-  //         cparg = cos(parg);
-  //         a = 1.0 + s2t * sparg;
-  //         rcof[2 * k] = c2t / a;
-  //         rcof[2 * k + 1] = -s2t * cparg / a;
-  //         tcof[2 * k] = -2.0 * cp * (ct + st * sparg) / a;
-  //         tcof[2 * k + 1] = 2.0 * cp * st * cparg / a;
-  //       }
-  //
-  //       dcof = polynomial::trinomial_mult(order, tcof, rcof);
-  //       free(tcof);
-  //       free(rcof);
-  //
-  //       dcof[1] = dcof[0];
-  //       dcof[0] = 1.0;
-  //       for (k = 3; k <= 2 * order; ++k)
-  //         dcof[k] = dcof[2 * k - 2];
-  //       return (dcof);
-  //     }
-  //
-  //     /**********************************************************************
-  //       x_coefficients_band_stop - calculates the x coefficients for a
-  //       butterworth bandstop filter. The coefficients are returned as an
-  //       array of integers.
-  //
-  //     */
-  //
-  //     static double *x_coefficients_band_stop(int order, double f1f, double
-  //     f2f) {
-  //       double alpha;
-  //       double *ccof;
-  //       int i, j;
-  //
-  //       alpha =
-  //           -2.0 * cos(M_PI * (f2f + f1f) / 2.0) / cos(M_PI * (f2f - f1f)
-  //           / 2.0);
-  //
-  //       ccof = (double *)calloc(2 * order + 1, sizeof(double));
-  //
-  //       ccof[0] = 1.0;
-  //
-  //       ccof[2] = 1.0;
-  //       ccof[1] = alpha;
-  //
-  //       for (i = 1; i < order; ++i) {
-  //         ccof[2 * i + 2] += ccof[2 * i];
-  //         for (j = 2 * i; j > 1; --j)
-  //           ccof[j + 1] += alpha * ccof[j] + ccof[j - 1];
-  //
-  //         ccof[2] += alpha * ccof[1] + 1.0;
-  //         ccof[1] += alpha;
-  //       }
-  //
-  //       return (ccof);
-  //     }
-  //
-  //     /**********************************************************************
-  //       x_scaling_factor_band_stop - calculates the scaling factor for a
-  //       butterworth bandstop filter. The scaling factor is what the x
-  //       coefficients must be multiplied by so that the filter response has a
-  //       maximum value of 1.
-  //
-  //     */
-  //
-  //     static double x_scaling_factor_band_stop(int order, double f1f,
-  //                                              double f2f) {
-  //       int k;           // loop variables
-  //       double tt;       // tangent of theta
-  //       double sfr, sfi; // real and imaginary parts of the scaling factor
-  //       double parg;     // pole angle
-  //       double sparg;    // sine of pole angle
-  //       double cparg;    // cosine of pole angle
-  //       double a, b, c;  // workspace variables
-  //
-  //       tt = tan(M_PI * (f2f - f1f) / 2.0);
-  //       sfr = 1.0;
-  //       sfi = 0.0;
-  //
-  //       for (k = 0; k < order; ++k) {
-  //         parg = M_PI * (double)(2 * k + 1) / (double)(2 * order);
-  //         sparg = tt + sin(parg);
-  //         cparg = cos(parg);
-  //         a = (sfr + sfi) * (sparg - cparg);
-  //         b = sfr * sparg;
-  //         c = -sfi * cparg;
-  //         sfr = b - c;
-  //         sfi = a - b - c;
-  //       }
-  //
-  //       return (1.0 / sfr);
-  //     }
-  //   };
 
-  template <size_t n>
-  struct polynomial {
+  template <size_t order> struct band_pass_calculator {
+
+    static void y_coefficients(const double f1f, const double f2f,
+                               std::array<double, 2 * order> &dcof) {
+      const double theta = M_PI * (f2f - f1f) / 2.0; // M_PI * (f2f - f1f) / 2.0
+      const double cp = cos(M_PI * (f2f + f1f) / 2.0); // cosine of phi
+      const double st = sin(theta);
+      const double ct = cos(theta);
+      const double s2t = 2.0 * st * ct;       // sine of 2*theta
+      const double c2t = 2.0 * ct * ct - 1.0; // cosine of 2*theta
+
+      std::array<double, 2 * order> rcof{}; // z^-2 coefficients
+      std::array<double, 2 * order> tcof{}; // z^-1 coefficients
+
+      for (int k = 0; k < order; ++k) {
+        const double parg = M_PI * static_cast<double>(2 * k + 1) /
+                            static_cast<double>(2 * order);
+        const double sparg = sin(parg);
+        const double cparg = cos(parg);
+        const double a = 1.0 + s2t * sparg;
+        rcof[2 * k] = c2t / a;
+        rcof[2 * k + 1] = s2t * cparg / a;
+        tcof[2 * k] = -2.0 * cp * (ct + st * sparg) / a;
+        tcof[2 * k + 1] = -2.0 * cp * st * cparg / a;
+      }
+
+      polynomial<order>::trinomial_mult(tcof, rcof, dcof);
+
+      dcof[1] = dcof[0];
+      dcof[0] = 1.0;
+      for (int k = 3; k <= 2 * order; ++k)
+        dcof[k] = dcof[2 * k - 2];
+    }
+
+    static void x_coefficients(const double, const double,
+                               std::array<int, 2 * order + 1> &ccof) {
+      std::array<int, order + 1> tcof{};
+      high_pass_calculator<order>::x_coefficients(tcof);
+
+      for (int i = 0; i < order; ++i) {
+        ccof[2 * i] = tcof[i];
+        ccof[2 * i + 1] = 0.0;
+      }
+      ccof[2 * order] = tcof[order];
+    }
+
+    static double x_unity_scaling_factor(const double f1f, const double f2f) {
+
+      const double ctt =
+          1.0 / tan(M_PI * (f2f - f1f) / 2.0); // cotangent of theta
+      double sfr = 1.0; // real part of the scaling factor
+      double sfi = 0.0; // imaginary part of the scaling factor
+
+      for (int k = 0; k < order; ++k) {
+        const double parg = M_PI * static_cast<double>(2 * k + 1) /
+                            static_cast<double>(2 * order); // pole angle
+        const double sparg = ctt + sin(parg);
+        const double cparg = cos(parg);
+        const double a = (sfr + sfi) * (sparg - cparg);
+        const double b = sfr * sparg;
+        const double c = -sfi * cparg;
+        sfr = b - c;
+        sfi = a - b - c;
+      }
+
+      return 1.0 / sfr;
+    }
+  };
+  template <size_t order> struct band_stop_calculator {
+
+    static void y_coefficients(const double f1f, const double f2f,
+                               std::array<double, 2 * order> &dcof) {
+      const double cp = cos(M_PI * (f2f + f1f) / 2.0); // cosine of phi
+      const double theta = M_PI * (f2f - f1f) / 2.0;
+      const double st = sin(theta);
+      const double ct = cos(theta);
+      const double s2t = 2.0 * st * ct;       // sine of 2*theta
+      const double c2t = 2.0 * ct * ct - 1.0; // cosine 0f 2*theta
+
+      std::array<double, 2 * order> rcof{};
+      std::array<double, 2 * order> tcof{};
+
+      for (int k = 0; k < order; ++k) {
+        const double parg =
+            M_PI * static_cast<double>(2 * k + 1) / static_cast<double>(2 * order); // pole angle
+        const double sparg = sin(parg);
+        const double cparg = cos(parg);
+        const double a = 1.0 + s2t * sparg;
+        rcof[2 * k] = c2t / a;
+        rcof[2 * k + 1] = -s2t * cparg / a;
+        tcof[2 * k] = -2.0 * cp * (ct + st * sparg) / a;
+        tcof[2 * k + 1] = 2.0 * cp * st * cparg / a;
+      }
+
+      polynomial<order>::trinomial_mult(tcof, rcof, dcof);
+
+      dcof[1] = dcof[0];
+      dcof[0] = 1.0;
+      for (int k = 3; k <= 2 * order; ++k)
+        dcof[k] = dcof[2 * k - 2];
+    }
+
+    static void x_coefficients(const double f1f, const double f2f,
+                               std::array<int, 2 * order + 1> &ccof) {
+      double alpha =
+          -2.0 * cos(M_PI * (f2f + f1f) / 2.0) / cos(M_PI * (f2f - f1f) / 2.0);
+
+      ccof[0] = 1.0;
+      ccof[1] = alpha;
+      ccof[2] = 1.0;
+
+      for (int i = 1; i < order; ++i) {
+        ccof[2 * i + 2] += ccof[2 * i];
+        for (int j = 2 * i; j > 1; --j)
+          ccof[j + 1] += alpha * ccof[j] + ccof[j - 1];
+
+        ccof[2] += alpha * ccof[1] + 1.0;
+        ccof[1] += alpha;
+      }
+    }
+
+    static double x_unity_scaling_factor(const double f1f, const double f2f) {
+
+      const double theta = M_PI * (f2f - f1f) / 2.0;
+      const double tt = tan(theta);
+      double sfr = 1.0; // real part of the scaling factor
+      double sfi = 0.0; // imaginary part of the scaling factor
+
+      for (int k = 0; k < order; ++k) {
+        const double parg = M_PI * static_cast<double>(2 * k + 1) / static_cast<double>(2 * order);
+        const double sparg = tt + sin(parg);
+        const double cparg = cos(parg);
+        const double a = (sfr + sfi) * (sparg - cparg);
+        const double b = sfr * sparg;
+        const double c = -sfi * cparg;
+        sfr = b - c;
+        sfi = a - b - c;
+      }
+
+      return 1.0 / sfr;
+    }
+  };
+
+  template <size_t n> struct polynomial {
     /**********************************************************************
       binomial_mult - multiplies a series of binomials together and returns
       the coefficients of the resulting polynomial.
@@ -441,78 +389,69 @@ private:
       }
     }
 
-    //     /**********************************************************************
-    //       trinomial_mult - multiplies a series of trinomials together and
-    //       returns the coefficients of the resulting polynomial.
-    //
-    //       The multiplication has the following form:
-    //
-    //       (x^2 + b[0]x + c[0])*(x^2 + b[1]x + c[1])*...*(x^2 + b[n-1]x +
-    //       c[n-1])
-    //
-    //       The b[i] and c[i] coefficients are assumed to be complex and are
-    //       passed to the function as a pointers to arrays of doubles of length
-    //       2n. The real part of the coefficients are stored in the even
-    //       numbered elements of the array and the imaginary parts are stored
-    //       in the odd numbered elements.
-    //
-    //       The resulting polynomial has the following form:
-    //
-    //       x^2n + a[0]*x^2n-1 + a[1]*x^2n-2 + ... +a[2n-2]*x + a[2n-1]
-    //
-    //       The a[i] coefficients can in general be complex but should in most
-    //       cases turn out to be real. The a[i] coefficients are returned by
-    //       the function as a pointer to an array of doubles of length 4n. The
-    //       real and imaginary parts are stored, respectively, in the even and
-    //       odd elements of the array. Storage for the array is allocated by
-    //       the function and should be freed by the calling program when no
-    //       longer needed.
-    //
-    //       Function arguments:
-    //
-    //       n  -  The number of trinomials to multiply
-    //       b  -  Pointer to an array of doubles of length 2n.
-    //       c  -  Pointer to an array of doubles of length 2n.
-    //     */
-    //
+    /**********************************************************************
+      trinomial_mult - multiplies a series of trinomials together and
+      returns the coefficients of the resulting polynomial.
 
-    // static double *trinomial_mult(int n, double *b, double *c) {
-    //   double *a;
-    //
-    //   a = (double *)calloc(4 * n, sizeof(double));
-    //   if (a == NULL)
-    //     return (NULL);
-    //
-    //   a[2] = c[0];
-    //   a[3] = c[1];
-    //   a[0] = b[0];
-    //   a[1] = b[1];
-    //
-    //   for (int i = 1; i < n; ++i) {
-    //     a[2 * (2 * i + 1)] += c[2 * i] * a[2 * (2 * i - 1)] -
-    //                           c[2 * i + 1] * a[2 * (2 * i - 1) + 1];
-    //     a[2 * (2 * i + 1) + 1] += c[2 * i] * a[2 * (2 * i - 1) + 1] +
-    //                               c[2 * i + 1] * a[2 * (2 * i - 1)];
-    //
-    //     for (int j = 2 * i; j > 1; --j) {
-    //       a[2 * j] +=
-    //           b[2 * i] * a[2 * (j - 1)] - b[2 * i + 1] * a[2 * (j - 1) +
-    //           1] + c[2 * i] * a[2 * (j - 2)] - c[2 * i + 1] * a[2 * (j -
-    //           2) + 1];
-    //       a[2 * j + 1] +=
-    //           b[2 * i] * a[2 * (j - 1) + 1] + b[2 * i + 1] * a[2 * (j -
-    //           1)] + c[2 * i] * a[2 * (j - 2) + 1] + c[2 * i + 1] * a[2 *
-    //           (j - 2)];
-    //     }
-    //
-    //     a[2] += b[2 * i] * a[0] - b[2 * i + 1] * a[1] + c[2 * i];
-    //     a[3] += b[2 * i] * a[1] + b[2 * i + 1] * a[0] + c[2 * i + 1];
-    //     a[0] += b[2 * i];
-    //     a[1] += b[2 * i + 1];
-    //   }
-    //
-    //   return (a);
-    // }
+      The multiplication has the following form:
+
+      (x^2 + b[0]x + c[0])*(x^2 + b[1]x + c[1])*...*(x^2 + b[n-1]x +
+      c[n-1])
+
+      The b[i] and c[i] coefficients are assumed to be complex and are
+      passed to the function as a pointers to arrays of doubles of length
+      2n. The real part of the coefficients are stored in the even
+      numbered elements of the array and the imaginary parts are stored
+      in the odd numbered elements.
+
+      The resulting polynomial has the following form:
+
+      x^2n + a[0]*x^2n-1 + a[1]*x^2n-2 + ... +a[2n-2]*x + a[2n-1]
+
+      The a[i] coefficients can in general be complex but should in most
+      cases turn out to be real. The a[i] coefficients are returned by
+      the function as a pointer to an array of doubles of length 4n. The
+      real and imaginary parts are stored, respectively, in the even and
+      odd elements of the array. Storage for the array is allocated by
+      the function and should be freed by the calling program when no
+      longer needed.
+
+      Function arguments:
+
+      n  -  The number of trinomials to multiply
+      b  -  Pointer to an array of doubles of length 2n.
+      c  -  Pointer to an array of doubles of length 2n.
+    */
+
+    static void trinomial_mult(const std::array<double, 2 * n> &b,
+                               const std::array<double, 2 * n> &c,
+                               std::array<double, 2 * n> &a) {
+      a[2] = c[0];
+      a[3] = c[1];
+      a[0] = b[0];
+      a[1] = b[1];
+
+      for (int i = 1; i < n; ++i) {
+        a[2 * (2 * i + 1)] += c[2 * i] * a[2 * (2 * i - 1)] -
+                              c[2 * i + 1] * a[2 * (2 * i - 1) + 1];
+        a[2 * (2 * i + 1) + 1] += c[2 * i] * a[2 * (2 * i - 1) + 1] +
+                                  c[2 * i + 1] * a[2 * (2 * i - 1)];
+
+        for (int j = 2 * i; j > 1; --j) {
+          a[2 * j] +=
+              b[2 * i] * a[2 * (j - 1)] - b[2 * i + 1] * a[2 * (j - 1) + 1] +
+              c[2 * i] * a[2 * (j - 2)] - c[2 * i + 1] * a[2 * (j - 2) + 1];
+          a[2 * j + 1] +=
+              b[2 * i] * a[2 * (j - 1) + 1] + b[2 * i + 1] * a[2 * (j - 1)] +
+              c[2 * i] * a[2 * (j - 2) + 1] + c[2 * i + 1] * a[2 * (j - 2)];
+        }
+
+        a[2] += b[2 * i] * a[0] - b[2 * i + 1] * a[1] + c[2 * i];
+        a[3] += b[2 * i] * a[1] + b[2 * i + 1] * a[0] + c[2 * i + 1];
+        a[0] += b[2 * i];
+        a[1] += b[2 * i + 1];
+      }
+    }
   };
 };
 
