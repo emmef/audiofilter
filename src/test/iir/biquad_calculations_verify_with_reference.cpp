@@ -16,7 +16,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
 
-typedef audiofilter::iir::filter<bq_t, 2> filter;
+typedef audiofilter::iir::iir_filter<bq_t, 2> filter;
 typedef audiofilter::iir::history<bq_t, 2> history;
 typedef audiofilter::test::invoke_coefficients<bq_t, bq_t, 2> implementation;
 typedef audiofilter::test::invoke_coefficients_biquad<bq_t, bq_t>

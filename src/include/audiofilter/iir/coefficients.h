@@ -23,8 +23,10 @@
  * limitations under the License.
  */
 
+#include <audiofilter/filter.h>
 #include <audiofilter/util/arrays.h>
 #include <cmath>
+#include <tuple>
 #include <type_traits>
 
 namespace audiofilter::iir {
@@ -279,7 +281,7 @@ public:
    */
   template <typename S, util::range_check other_check>
     requires(!use_biquad_fallback)
-  S filter(history_base<S, O, other_check> &history,
+  S apply(history_base<S, O, other_check> &history,
            const S &input) const noexcept {
     S Y = 0;
     S xN0 = input;
@@ -303,7 +305,7 @@ public:
 
   template <typename S, util::range_check other_check>
     requires(use_biquad_fallback)
-  S filter(history_base<S, O, other_check> &history,
+  S apply(history_base<S, O, other_check> &history,
            const S &input) const noexcept {
     return biquad(history, input);
   }
@@ -514,10 +516,20 @@ public:
 };
 
 template <typename Coefficient, size_t O>
-using filter = filter_base<Coefficient, O, util::range_check::UNCHECKED>;
+using iir_filter = filter_base<Coefficient, O, util::range_check::UNCHECKED>;
 
 template <typename Sample, size_t O>
 using history = history_base<Sample, O, util::range_check::UNCHECKED>;
+
+template <typename Coefficient, typename Sample, size_t O>
+struct iir_filter_with_history : public filter_single<Sample> {
+  iir_filter<Coefficient, O> filter_{};
+  history<Sample, O> history_{};
+
+  Sample apply(const Sample &value) noexcept final {
+    return filter_.apply(history_, value);
+  }
+};
 
 } // namespace audiofilter::iir
 

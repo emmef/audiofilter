@@ -9,7 +9,7 @@
 #include <catch2/catch_template_test_macros.hpp>
 #include <iostream>
 
-typedef audiofilter::iir::filter<bq_t, 2> filter;
+typedef audiofilter::iir::iir_filter<bq_t, 2> filter;
 typedef biquad reference;
 typedef audiofilter::iir::biquad biquad_calculator;
 

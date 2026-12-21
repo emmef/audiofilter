@@ -38,7 +38,7 @@ struct biquad {
   static constexpr double BANDWIDTH_MIN = 0.0001;
   static constexpr double BANDWIDTH_MAX = 4.0;
 
-  static filter<double, 2> parametric(const double fc, const double gain,
+  static iir_filter<double, 2> parametric(const double fc, const double gain,
                                             const double bandwidth,
                                             const double sample_frequency) {
 
@@ -52,7 +52,7 @@ struct biquad {
                   angular / sw);
     const double a0r = 1.0 / (1.0 + (g / J));
 
-    filter<double, 2> f;
+    iir_filter<double, 2> f;
     f.set_x(0, (1.0 + (g * J)) * a0r);
     f.set_x(1, (-2.0 * cw) * a0r);
     f.set_x(2, (1.0 - (g * J)) * a0r);
@@ -61,7 +61,7 @@ struct biquad {
     return f;
   }
 
-  static filter<double, 2> low_shelve(const double fc, const double gain,
+  static iir_filter<double, 2> low_shelve(const double fc, const double gain,
                                             const double slope,
                                             const double sample_frequency) {
     const double angular = frequencies::angular_frequency(fc, sample_frequency);
@@ -76,7 +76,7 @@ struct biquad {
     const double bs = b * sw;
     const double a0r = 1.0 / (A + 1.0 + amc + bs);
 
-    filter<double, 2> f;
+    iir_filter<double, 2> f;
     f.set_x(0, a0r * A * (A + 1.0 - amc + bs));
     f.set_x(1, a0r * 2.0 * A * (A - 1.0 - apc));
     f.set_x(2, a0r * A * (A + 1.0 - amc - bs));
@@ -86,7 +86,7 @@ struct biquad {
     return f;
   }
 
-  static filter<double, 2> high_shelve(const double fc, const double gain,
+  static iir_filter<double, 2> high_shelve(const double fc, const double gain,
                                              const double slope,
                                              const double sample_frequency) {
     const double angular = frequencies::angular_frequency(fc, sample_frequency);
@@ -101,7 +101,7 @@ struct biquad {
     const double bs = b * sw;
     const double a0r = 1.0 / (A + 1.0 - amc + bs);
 
-    filter<double, 2> f;
+    iir_filter<double, 2> f;
     f.set_x(0, a0r * A * (A + 1.0 + amc + bs));
     f.set_x(1, a0r * -2.0 * A * (A - 1.0 + apc));
     f.set_x(2, a0r * A * (A + 1.0 + amc - bs));
@@ -110,7 +110,7 @@ struct biquad {
     return f;
   }
 
-  static filter<double, 2> low_pass(const double fc,
+  static iir_filter<double, 2> low_pass(const double fc,
                                           const double bandwidth,
                                           const double sample_frequency) {
     const double angular = frequencies::angular_frequency(fc, sample_frequency);
@@ -123,7 +123,7 @@ struct biquad {
 
     const double a0r = 1.0 / (1.0 + alpha);
 
-    static filter<double, 2> f;
+    static iir_filter<double, 2> f;
     f.set_x(0, a0r * (1.0 - cs) * 0.5);
     f.set_x(1, a0r * (1.0 - cs));
     f.set_x(2, a0r * (1.0 - cs) * 0.5);
@@ -132,7 +132,7 @@ struct biquad {
     return f;
   }
 
-  static filter<double, 2> high_pass(const double fc,
+  static iir_filter<double, 2> high_pass(const double fc,
                                            const double bandwidth,
                                            const double sample_frequency) {
     const double angular = frequencies::angular_frequency(fc, sample_frequency);
@@ -145,7 +145,7 @@ struct biquad {
 
     const double a0r = 1.0 / (1.0 + alpha);
 
-    filter<double, 2> f;
+    iir_filter<double, 2> f;
     f.set_x(0, a0r * (1.0 + cs) * 0.5);
     f.set_x(1, a0r * -(1.0 + cs));
     f.set_x(2, a0r * (1.0 + cs) * 0.5);
@@ -154,7 +154,7 @@ struct biquad {
     return f;
   }
 
-  static filter<double, 2> band_pass(const double fc,
+  static iir_filter<double, 2> band_pass(const double fc,
                                            const double bandwidth,
                                            const double sample_frequency) {
     const double angular = frequencies::angular_frequency(fc, sample_frequency);
@@ -167,7 +167,7 @@ struct biquad {
 
     const double a0r = 1.0 / (1.0 + alpha);
 
-    filter<double, 2> f;
+    iir_filter<double, 2> f;
     f.set_x(0, a0r * alpha);
     f.set_x(1, 0.0);
     f.set_x(2, a0r * -alpha);
@@ -195,14 +195,14 @@ struct biquad {
     return fudgeLowCorrection * atan(x * x);
   }
 
-  static filter<double, 2>
+  static iir_filter<double, 2>
   low_pass_butterworth2(const double fc, const double bandwidth,
                         const double sample_frequency) {
     return low_pass(fc, butterworth_bandwidth(fc, sample_frequency),
                     sample_frequency);
   }
 
-  static filter<double, 2>
+  static iir_filter<double, 2>
   high_pass_butterworth2(const double fc, const double bandwidth,
                          const double sample_frequency) {
     return high_pass(fc, butterworth_bandwidth(fc, sample_frequency),

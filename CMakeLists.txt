@@ -31,7 +31,8 @@ install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.pc DESTINATION ${CMAKE_INSTALL
 set(PROJECT_HEADERS
         src/include/audiofilter/iir/coefficients.h
         src/include/audiofilter/iir/biquad.h
-        src/include/audiofilter/util/arrays.h)
+        src/include/audiofilter/util/arrays.h
+        src/include/audiofilter/filter.h)
 
 # Test target
 
@@ -46,7 +47,8 @@ set(TEST_ALL ${PROJECT_HEADERS}
         src/test/iir/biquad_calculations_verify_with_reference.cpp
         src/test/iir/IirTestUtils.h
         src/test/iir/block_calculations_verify_with_single.cpp
-        src/test/iir/biquad_coefficients_verify_with_reference.cpp)
+        src/test/iir/biquad_coefficients_verify_with_reference.cpp
+        src/test/iir/iir_filter_equivalent_to_separate.cpp)
 
 if (Catch2_FOUND)
     # Create unit tests. This executable will not be installed.

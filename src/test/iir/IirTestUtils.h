@@ -12,11 +12,11 @@
 namespace audiofilter::test {
 
 template <typename C, typename S, unsigned O> class invoke_coefficients {
-  iir::filter<C, O> filter_;
+  iir::iir_filter<C, O> filter_;
 
 protected:
   S filter_single(iir::history<S, O> &h, const S &in) const {
-    return filter_.filter(h, in);
+    return filter_.apply(h, in);
   }
 
   S single_biquad(iir::history<S, O> &h, const S &in) const {
@@ -56,7 +56,7 @@ protected:
   }
 
 public:
-  iir::filter<C, O> &filter() { return filter_; }
+  iir::iir_filter<C, O> &filter() { return filter_; }
 
   virtual S single(iir::history<S, O> &h, const S &in) const {
     return filter_single(h, in);
@@ -69,7 +69,7 @@ public:
 
   void forward_next(size_t count, const S *__restrict in,
                     S *__restrict out) const {
-    iir::filter<C, O>::forward_next(count, in, out);
+    iir::iir_filter<C, O>::forward_next(count, in, out);
   }
 
   virtual void backward(size_t count, const S *__restrict in,
@@ -79,7 +79,7 @@ public:
 
   void backward_next(size_t count, const S *__restrict in,
                      S *__restrict out) const {
-    iir::filter<C, O>::backward_next(count, in, out);
+    iir::iir_filter<C, O>::backward_next(count, in, out);
   }
 
   virtual const char *name() const { return "invoke_coefficients_default"; }
@@ -150,10 +150,10 @@ static const std::array<Sample, INPUT_SIZE> &get_impulse_input() {
 }
 
 template <typename Coeff, unsigned O>
-const iir::filter<Coeff, O> &get_random_coefficients() {
+const iir::iir_filter<Coeff, O> &get_random_coefficients() {
   constexpr Coeff factor = 2.0 / RAND_MAX;
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
-  static iir::filter<Coeff, O> filter_;
+  static iir::iir_filter<Coeff, O> filter_;
 
   if (!flag.test_and_set()) {
     std::array<Coeff, O * 2 + 1> generated = {0};
