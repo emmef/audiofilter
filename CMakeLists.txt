@@ -51,6 +51,7 @@ set(TEST_ALL ${PROJECT_HEADERS}
         src/test/iir/block_calculations_verify_with_single.cpp
         src/test/iir/biquad_coefficients_verify_with_reference.cpp
         src/test/iir/butterworth_sanity_checks.cpp
+        src/test/iir/iir_filter_equivalent_to_separate.cpp
 )
 
 if (Catch2_FOUND)
