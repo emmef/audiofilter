@@ -53,8 +53,8 @@ public:
     requires(order % 2 == 0)
   static void band_pass(filter<double, order> &filter, const double fcl,
                         const double fch, const double scale = 1.0) {
-    static constexpr size_t band_order = order / 2;
-    set_coefficients_band<band_order, band_pass_calculator<band_order>>(
+    static constexpr size_t corner_order = order / 2;
+    set_coefficients_band<corner_order, band_pass_calculator<corner_order>>(
         filter, fcl, fch, scale);
   }
 
@@ -62,9 +62,21 @@ public:
     requires(order % 2 == 0)
   static void band_stop(filter<double, order> &filter, const double fcl,
                         const double fch, const double scale = 1.0) {
-    static constexpr size_t band_order = order / 2;
-    set_coefficients_band<band_order, band_stop_calculator<band_order>>(
+    static constexpr size_t corner_order = order / 2;
+    set_coefficients_band<corner_order, band_stop_calculator<corner_order>>(
         filter, fcl, fch, scale);
+  }
+
+  static double relative_high_pass_gain(const size_t order,
+                                        const double relative_to_fc) {
+    double alpha = pow(fabs(relative_to_fc), order);
+    return alpha / sqrt(1.0 + alpha * alpha);
+  }
+
+  static double relative_low_pass_gain(const size_t order,
+                                       const double relative_fc) {
+    double alpha2 = pow(fabs(relative_fc), order * 2);
+    return 1.0 / sqrt(1.0 + alpha2);
   }
 
 private:
@@ -284,8 +296,8 @@ private:
       std::array<double, 2 * order> tcof{};
 
       for (int k = 0; k < order; ++k) {
-        const double parg =
-            M_PI * static_cast<double>(2 * k + 1) / static_cast<double>(2 * order); // pole angle
+        const double parg = M_PI * static_cast<double>(2 * k + 1) /
+                            static_cast<double>(2 * order); // pole angle
         const double sparg = sin(parg);
         const double cparg = cos(parg);
         const double a = 1.0 + s2t * sparg;
@@ -330,7 +342,8 @@ private:
       double sfi = 0.0; // imaginary part of the scaling factor
 
       for (int k = 0; k < order; ++k) {
-        const double parg = M_PI * static_cast<double>(2 * k + 1) / static_cast<double>(2 * order);
+        const double parg = M_PI * static_cast<double>(2 * k + 1) /
+                            static_cast<double>(2 * order);
         const double sparg = tt + sin(parg);
         const double cparg = cos(parg);
         const double a = (sfr + sfi) * (sparg - cparg);
