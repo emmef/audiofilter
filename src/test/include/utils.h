@@ -52,6 +52,10 @@ struct measurement {
   measurement operator*(const double factor) const noexcept {
     return {value * factor, min_value * factor, max_value * factor};
   }
+
+  bool operator==(const measurement &other) const noexcept {
+    return value == other.value;
+  }
 };
 
 static std::ostream &operator<<(std::ostream &os,
@@ -87,7 +91,7 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
         relative_frequency(audiofilter::frequency::clamped_relative_frequency(
             relative_frequency_)),
         period_samples(get_sample_periods(relative_frequency_)),
-        time_step(M_PI * 2.0 * period_samples),
+        time_step(M_PI * 2.0 / period_samples),
         relative_error(get_relative_error(period_samples)),
         frequency(relative_frequency * static_cast<double>(sample_rate)) {}
 
@@ -106,8 +110,23 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
   double operator()() noexcept { return t_value(t_++); }
 
   template <size_t PartialAccuracy = 10>
-  [[nodiscard]] double measured_amplitude() const noexcept {
+  [[nodiscard]] measurement measured_amplitude() noexcept {
+    if (measured_amplitude_ >= 0) {
+      return {measured_amplitude_, relative_error * measured_amplitude_};
+    }
     sinusoid<C> generator = *this;
+    double max_value = 0;
+    reset();
+    const size_t t_max = get_amplitude_measurement_periods<PartialAccuracy>();
+    for (size_t t = 0; t < t_max; t++) {
+      max_value = std::max(max_value, std::fabs(this->operator()()));
+    }
+    measured_amplitude_ = max_value;
+    return {measured_amplitude_, relative_error * measured_amplitude_};
+  }
+
+  template <size_t PartialAccuracy = 10>
+  [[nodiscard]] size_t get_amplitude_measurement_periods() const noexcept {
     const auto whole_periods = static_cast<size_t>(period_samples);
     const auto rounded_periods_multiplied = whole_periods * PartialAccuracy;
     const auto multiplied_periods_rounded =
@@ -120,13 +139,7 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
       j += rounded_periods_multiplied;
       count++;
     }
-    const size_t t_max = count * (whole_periods + 1);
-    double max_value = 0;
-    generator.reset();
-    for (size_t t = 0; t < t_max; t++) {
-      max_value = std::max(max_value, generator());
-    }
-    return max_value;
+    return count * (whole_periods + 1);
   }
 
   [[nodiscard]] measurement amplitude() const noexcept {
@@ -135,6 +148,7 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
 
 private:
   size_t t_ = 0;
+  double measured_amplitude_ = -1.0;
 };
 
 static std::ostream &operator<<(std::ostream &os, const sinusoid_class &clazz) {

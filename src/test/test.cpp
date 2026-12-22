@@ -39,7 +39,7 @@ TEST_CASE("Test sinusoid properties", "[test-utils]") {
   if (!audiofilter::test::are_within_epsilon(sinus.frequency, frequency, 1e-10)) {
     REQUIRE(sinus.frequency == frequency);
   }
-  REQUIRE(sinus.time_step == period * 2.0 * M_PI);
+  REQUIRE(sinus.time_step == 2.0 * M_PI / period);
 }
 
 TEST_CASE("Test sinus values", "[test-utils]") {
@@ -66,6 +66,5 @@ TEST_CASE("Test sinusoid amplitude within error", "[test-utils]") {
   sinusoid<sinusoid_class::cosinus> sinus(sample_rate, relative_frequency);
 
   const auto amplitude = sinus.measured_amplitude();
-  std::cout << "The " << sinus << " measured amplitude " << amplitude << " is within " << sinus.amplitude() << std::endl;
-  REQUIRE(sinus.amplitude().matches(amplitude));
+  REQUIRE(sinus.amplitude().matches(sinus.measured_amplitude().value));
 }
