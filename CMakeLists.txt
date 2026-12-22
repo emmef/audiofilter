@@ -34,31 +34,33 @@ set(PROJECT_HEADERS
         src/include/audiofilter/iir/coefficients.h
         src/include/audiofilter/util/arrays.h
         src/include/audiofilter/filter.h
-        )
+        src/include/audiofilter/frequency.h
+)
 
 # Test target
 
 find_package(Catch2 3 QUIET)
 
 set(TEST_ALL ${PROJECT_HEADERS}
-        reference/biquad/biquad.h
-        reference/butterworth/bwhp.c
-        reference/butterworth/bwlp.c
-        reference/butterworth/iir.h
-        reference/butterworth/liir.c
+        src/reference/biquad/biquad.h
+        src/reference/butterworth/bwhp.c
+        src/reference/butterworth/bwlp.c
+        src/reference/butterworth/iir.h
+        src/reference/butterworth/liir.c
         src/test/iir/biquad_calculations_verify_with_reference.cpp
         src/test/iir/IirTestUtils.h
         src/test/iir/block_calculations_verify_with_single.cpp
         src/test/iir/biquad_coefficients_verify_with_reference.cpp
-        src/test/iir/butterworth_sanity_checks.cpp
+        src/test/iir/butterworth_tests.cpp
         src/test/iir/iir_filter_equivalent_to_separate.cpp
+        src/test/include/utils.h
 )
 
 if (Catch2_FOUND)
     # Create unit tests. This executable will not be installed.
     set(TEST_PROJECT "test")
     add_executable(${TEST_PROJECT} src/test/test.cpp ${TEST_ALL})
-    target_include_directories(${TEST_PROJECT} BEFORE PRIVATE src/include reference)
+    target_include_directories(${TEST_PROJECT} BEFORE PRIVATE src/include/ src/reference/ src/test/include)
     target_compile_features(${TEST_PROJECT} PUBLIC cxx_std_26)
     target_link_libraries(${TEST_PROJECT} PRIVATE Catch2::Catch2WithMain stdc++ m)
 endif ()

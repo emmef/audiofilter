@@ -1,9 +1,24 @@
-//
-// Created by michel on 12/18/26.
-//
-
 #ifndef AUDIOFILTER_IIRTESTUTILS_H
 #define AUDIOFILTER_IIRTESTUTILS_H
+/*
+ * iir/IirTestUtils.h
+ *
+ * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
+ * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
+ *
+ * AudioFilter is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation, either version 3 of
+ * the License, or (at your option) any later version.
+ *
+ * AudioFilter is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 #include <atomic>
 #include <audiofilter/iir/coefficients.h>
@@ -120,35 +135,6 @@ public:
   };
 };
 
-template <typename Sample, size_t INPUT_SIZE>
-static const std::array<Sample, INPUT_SIZE> &get_random_input() {
-  static std::atomic_flag flag = ATOMIC_FLAG_INIT;
-  static std::array<Sample, INPUT_SIZE> input;
-  static std::minstd_rand0 generator;
-  constexpr Sample factor = 2.0f / static_cast<Sample>(RAND_MAX);
-
-  if (!flag.test_and_set()) {
-    for (auto &x : input) {
-      x = factor * static_cast<Sample>(generator()) - static_cast<Sample>(1.0);
-    }
-  }
-
-  return input;
-}
-
-template <typename Sample, size_t INPUT_SIZE>
-static const std::array<Sample, INPUT_SIZE> &get_impulse_input() {
-  static std::atomic_flag flag = ATOMIC_FLAG_INIT;
-  static std::array<Sample, INPUT_SIZE> input;
-
-  if (!flag.test_and_set()) {
-    input.fill(0);
-    input[0] = 1;
-  }
-
-  return input;
-}
-
 template <typename Coeff, unsigned O>
 const iir::iir_filter<Coeff, O> &get_random_coefficients() {
   constexpr Coeff factor = 2.0 / RAND_MAX;
@@ -181,36 +167,12 @@ const iir::iir_filter<Coeff, O> &get_random_coefficients() {
     for (i = 0; i <= O; i++) {
       filter_.set_x(i, generated[i]);
     }
-    for (size_t j = 1; j <= O ; ++j, ++i) {
+    for (size_t j = 1; j <= O; ++j, ++i) {
       filter_.set_y(j, generated[i]);
     }
   }
 
   return filter_;
-}
-
-template <typename F>
-static bool are_within_epsilon(const long double expected,
-                               const long double actual,
-                               const long double epsilon, F &max_delta)
-  requires(std::is_floating_point_v<F>)
-{
-  if (expected == actual) {
-    return true;
-  }
-  const long double delta = std::fabs(expected - actual);
-  max_delta = static_cast<F>(std::max(static_cast<long double>(max_delta), delta));
-  return delta <= epsilon;
-}
-
-static bool are_within_epsilon(const long double expected,
-                               const long double actual,
-                               const long double epsilon) {
-  if (expected == actual) {
-    return true;
-  }
-  const long double delta = std::fabs(expected - actual);
-  return delta <= epsilon;
 }
 } // namespace audiofilter::test
 

@@ -1,11 +1,25 @@
-//
-// Created by michel on 12/21/26.
-//
-
+/*
+ * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
+ * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
+ *
+ * AudioFilter is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation, either version 3 of
+ * the License, or (at your option) any later version.
+ *
+ * AudioFilter is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
+ */
 #include "IirTestUtils.h"
 #include <audiofilter/iir/coefficients.h>
 #include <catch2/catch_test_macros.hpp>
 #include <iostream>
+#include <utils.h>
 
 typedef double sample;
 typedef double coefficient;

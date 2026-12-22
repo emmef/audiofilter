@@ -1,6 +1,20 @@
-//
-// Created by michel on 12/18/26.
-//
+/*
+ * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
+ * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
+ *
+ * AudioFilter is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation, either version 3 of
+ * the License, or (at your option) any later version.
+ *
+ * AudioFilter is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 /**
  * As we want to compare the calculations of the different implementations,
@@ -15,6 +29,7 @@
 #include <biquad/biquad.h>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
+#include <utils.h>
 
 typedef audiofilter::iir::iir_filter<bq_t, 2> filter;
 typedef audiofilter::iir::history<bq_t, 2> history;
@@ -54,7 +69,8 @@ static void zeroCoefficients(bq_filter &f) {
 
 static bq_filter generateRandomFilter() {
   bq_filter source;
-  copyCoefficients(audiofilter::test::get_random_coefficients<bq_t, 2>(), source);
+  copyCoefficients(audiofilter::test::get_random_coefficients<bq_t, 2>(),
+                   source);
 
   return source;
 }
@@ -63,7 +79,8 @@ template <class impl>
   requires(std::is_base_of_v<implementation, impl>)
 static ptrdiff_t
 getFirstDifferentSamplePosition(bq_filter &reference,
-                                const std::array<bq_t, INPUT_SIZE> &input, const char * inputDescription) {
+                                const std::array<bq_t, INPUT_SIZE> &input,
+                                const char *inputDescription) {
   impl instance;
   copyCoefficients(reference, instance.filter());
   zeroCoefficients(reference);
@@ -73,9 +90,10 @@ getFirstDifferentSamplePosition(bq_filter &reference,
     const bq_t expected = biquad_run(&reference, x);
     const bq_t actual = instance.single(h, x);
     if (!audiofilter::test::are_within_epsilon(expected, actual, EPSILON)) {
-      printf("%s(%s): reference and actual calculations not the same: %zu  % 1.8e  % "
-             "1.8e  (%1.8e)\n", instance.name(), inputDescription,
-             i, expected, actual,
+      printf("%s(%s): reference and actual calculations not the same: %zu  % "
+             "1.8e  % "
+             "1.8e  (%1.8e)\n",
+             instance.name(), inputDescription, i, expected, actual,
              expected - actual);
       return &x - input.begin();
     }
@@ -87,20 +105,21 @@ template <class impl>
   requires(std::is_base_of_v<implementation, impl>)
 static ptrdiff_t getFirstDifferentSamplePositionForNoise(bq_filter &reference) {
   return getFirstDifferentSamplePosition<impl>(
-      reference, audiofilter::test::get_random_input<bq_t, INPUT_SIZE>(), "noise");
+      reference, audiofilter::test::get_random_input<bq_t, INPUT_SIZE>(),
+      "noise");
 }
 
 template <class impl>
   requires(std::is_base_of_v<implementation, impl>)
 static ptrdiff_t getFirstDifferentSamplePositionImpulse(bq_filter &reference) {
   return getFirstDifferentSamplePosition<impl>(
-      reference, audiofilter::test::get_impulse_input<bq_t, INPUT_SIZE>(), "impulse");
+      reference, audiofilter::test::get_impulse_input<bq_t, INPUT_SIZE>(),
+      "impulse");
 }
 
 TEST_CASE("Biquad ↔ filter (filter_single): noise", "[iir]") {
   auto f = generateRandomFilter();
-  REQUIRE(getFirstDifferentSamplePositionForNoise<implementation>(f) ==
-          -1);
+  REQUIRE(getFirstDifferentSamplePositionForNoise<implementation>(f) == -1);
 }
 
 TEST_CASE("Biquad ↔ filter (filter_single): impulse", "[iir]") {
@@ -126,13 +145,13 @@ TEST_CASE("Biquad ↔ filter (biquad_single): impulse", "[iir]") {
 TEST_CASE("Biquad ↔ filter (biquad_single_set): noise", "[iir]") {
   auto f = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionForNoise<implementation_biquad>(
-              f) == -1);
+  REQUIRE(getFirstDifferentSamplePositionForNoise<implementation_biquad>(f) ==
+          -1);
 }
 
 TEST_CASE("Biquad ↔ filter (biquad_single_set): impulse", "[iir]") {
   auto f = generateRandomFilter();
 
-  REQUIRE(getFirstDifferentSamplePositionImpulse<implementation_biquad>(
-              f) == -1);
+  REQUIRE(getFirstDifferentSamplePositionImpulse<implementation_biquad>(f) ==
+          -1);
 }
