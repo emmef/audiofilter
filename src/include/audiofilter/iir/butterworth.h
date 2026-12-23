@@ -91,7 +91,9 @@ private:
       filter.set_x(i, scaling * x[i]);
     }
     for (size_t i = 1; i <= order; ++i) {
-      filter.set_y(i, y[i]);
+      // Sign reversal, as the reference implementation subtracts previous
+      // y-values while the IIR filters in this library uses addition.
+      filter.set_y(i, -y[i]);
     }
   }
 
@@ -109,7 +111,7 @@ private:
       filter.set_x(i, scaling * x[i]);
     }
     for (size_t i = 1; i <= order_2; ++i) {
-      filter.set_y(i, y[i]);
+      filter.set_y(i, -y[i]);
     }
   }
 
