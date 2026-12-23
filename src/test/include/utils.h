@@ -22,10 +22,32 @@
 
 #include <atomic>
 #include <audiofilter/frequency.h>
-#include <catch2/generators/catch_generators.hpp>
 #include <random>
+#include <iostream>
 
 namespace audiofilter::test {
+
+static bool are_within_absolute(const long double expected,
+                                const long double actual,
+                                const long double epsilon) {
+  if (expected == actual) {
+    return true;
+  }
+  const long double delta = std::fabs(expected - actual);
+  return delta <= epsilon;
+}
+
+static bool are_within_relative(const long double expected,
+                                const long double actual,
+                                const long double epsilon) {
+  if (expected == actual) {
+    return true;
+  }
+  const long double delta = std::fabs(expected - actual);
+
+  return epsilon * std::abs(expected) > delta &&
+         epsilon * std::abs(actual) > delta;
+}
 
 enum class sinusoid_class { sinus, cosinus };
 
@@ -38,8 +60,13 @@ struct measurement {
               const double max_value)
       : value(value), min_value(min_value), max_value(max_value) {}
 
-  measurement(const double value, const double error)
-      : value(value), min_value(value - error), max_value(value + error) {}
+  measurement(const double value, const double absolute_error)
+      : value(value), min_value(value - absolute_error),
+        max_value(value + absolute_error) {}
+
+  static measurement relative(const double value, const double relative_error) {
+    return {value, value * (1.0 - relative_error), (1.0 + relative_error)};
+  }
 
   [[nodiscard]] bool matches(const measurement &other) const noexcept {
     return min_value <= other.max_value && max_value >= other.min_value;
@@ -60,8 +87,16 @@ struct measurement {
 
 static std::ostream &operator<<(std::ostream &os,
                                 const measurement &measurement) {
-  os << "measurement{" << measurement.value << " [" << measurement.min_value
-     << " ~ " << measurement.max_value << "]}";
+  os << "measurement{" << measurement.value;
+  const double diff_plus = measurement.max_value - measurement.value;
+  const double diff_minus = measurement.value - measurement.max_value;
+  if (are_within_relative(diff_minus, diff_plus, 1e-4)) {
+    os << " +/- " << diff_plus;
+  } else {
+    os << " [" << measurement.min_value << " ~ " << measurement.max_value
+       << "]";
+  }
+  os << "}";
   return os;
 }
 
@@ -112,7 +147,7 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
   template <size_t PartialAccuracy = 10>
   [[nodiscard]] measurement measured_amplitude() noexcept {
     if (measured_amplitude_ >= 0) {
-      return {measured_amplitude_, relative_error * measured_amplitude_};
+      return measurement::relative(measured_amplitude_, relative_error);
     }
     sinusoid<C> generator = *this;
     double max_value = 0;
@@ -122,7 +157,7 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
       max_value = std::max(max_value, std::fabs(this->operator()()));
     }
     measured_amplitude_ = max_value;
-    return {measured_amplitude_, relative_error * measured_amplitude_};
+    return measurement::relative(measured_amplitude_, relative_error);
   }
 
   template <size_t PartialAccuracy = 10>
@@ -143,7 +178,7 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
   }
 
   [[nodiscard]] measurement amplitude() const noexcept {
-    return {1.0, relative_error};
+    return measurement::relative(1.0, relative_error);
   }
 
 private:
@@ -154,6 +189,16 @@ private:
 static std::ostream &operator<<(std::ostream &os, const sinusoid_class &clazz) {
   os << (clazz == sinusoid_class::sinus ? "sinus" : "cosinus");
   return os;
+}
+
+static double next_random() {
+  static std::random_device random_device;
+  static auto min = std::random_device::min();
+  static auto max = std::random_device::max();
+  static auto mid = 0.5 * static_cast<double>(min + max);
+  static auto multiplier = 1.0 / static_cast<double>(max - min);
+
+  return multiplier * (static_cast<double>(random_device()) - mid);
 }
 
 template <sinusoid_class C>
@@ -169,12 +214,12 @@ template <typename Sample, size_t INPUT_SIZE>
 static const std::array<Sample, INPUT_SIZE> &get_random_input() {
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
   static std::array<Sample, INPUT_SIZE> input;
-  static std::minstd_rand0 generator;
   constexpr Sample factor = 2.0f / static_cast<Sample>(RAND_MAX);
 
   if (!flag.test_and_set()) {
     for (auto &x : input) {
-      x = factor * static_cast<Sample>(generator()) - static_cast<Sample>(1.0);
+      x = factor *
+          static_cast<Sample>(next_random());
     }
   }
 
@@ -192,31 +237,6 @@ static const std::array<Sample, INPUT_SIZE> &get_impulse_input() {
   }
 
   return input;
-}
-
-template <typename F>
-static bool are_within_epsilon(const long double expected,
-                               const long double actual,
-                               const long double epsilon, F &max_delta)
-  requires(std::is_floating_point_v<F>)
-{
-  if (expected == actual) {
-    return true;
-  }
-  const long double delta = std::fabs(expected - actual);
-  max_delta =
-      static_cast<F>(std::max(static_cast<long double>(max_delta), delta));
-  return delta <= epsilon;
-}
-
-static bool are_within_epsilon(const long double expected,
-                               const long double actual,
-                               const long double epsilon) {
-  if (expected == actual) {
-    return true;
-  }
-  const long double delta = std::fabs(expected - actual);
-  return delta <= epsilon;
 }
 
 } // namespace audiofilter::test

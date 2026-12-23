@@ -20,6 +20,8 @@
  * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "utils.h"
+
 #include <atomic>
 #include <audiofilter/iir/coefficients.h>
 #include <random>
@@ -97,7 +99,7 @@ public:
     iir::iir_filter<C, O>::backward_next(count, in, out);
   }
 
-  virtual const char *name() const { return "invoke_coefficients_default"; }
+  [[nodiscard]] virtual const char *name() const { return "invoke_coefficients_default"; }
 
   virtual ~invoke_coefficients() = default;
 };
@@ -119,7 +121,7 @@ public:
     invoke_coefficients<C, S, 2>::backward_biquad(count, in, out);
   };
 
-  const char *name() const override { return "invoke_coefficients_biquad"; }
+  [[nodiscard]] const char *name() const override { return "invoke_coefficients_biquad"; }
 };
 
 template <typename C, typename S>
@@ -130,25 +132,22 @@ public:
     return invoke_coefficients<C, S, 2>::single_biquad_set(h, in);
   }
 
-  const char *name() const override {
+  [[nodiscard]] const char *name() const override {
     return "invoke_coefficients_biquad_in_place";
   };
 };
 
 template <typename Coeff, unsigned O>
 const iir::iir_filter<Coeff, O> &get_random_coefficients() {
-  constexpr Coeff factor = 2.0 / RAND_MAX;
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
   static iir::iir_filter<Coeff, O> filter_;
 
   if (!flag.test_and_set()) {
     std::array<Coeff, O * 2 + 1> generated = {0};
-    static std::minstd_rand0 generator;
     generated.fill(0);
     size_t i = 0;
     do {
-      auto t =
-          factor * static_cast<Coeff>(generator()) - static_cast<Coeff>(1.0);
+      auto t = next_random();
       if (std::fabs(t) >= 0.1 &&
           std::ranges::find(generated, t) == generated.end()) {
         generated[i] = t;

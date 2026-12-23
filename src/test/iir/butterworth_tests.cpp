@@ -53,11 +53,12 @@ struct one_sided_scenario {
     double max = 0.0;
     generator.reset();
     for (size_t i = 0; i < count; ++i) {
-      const double value = filter.apply(generator());
-      max = std::max(max, std::abs(value));
+      const double x = generator();
+      const double y = filter.apply(x);
+      max = std::max(max, std::abs(y));
     }
     generator.reset();
-    return {max, max * generator.relative_error};
+    return measurement::relative(max, generator.relative_error);
   }
 
   explicit one_sided_scenario(

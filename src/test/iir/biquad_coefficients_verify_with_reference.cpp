@@ -31,15 +31,15 @@ typedef audiofilter::iir::biquad biquad_calculator;
 static constexpr float EPSILON = 5e-7;
 
 static bool are_equal(const filter &actual, const biquad &expected) {
-  return audiofilter::test::are_within_epsilon(actual.get_x(0), expected.b0,
+  return audiofilter::test::are_within_absolute(actual.get_x(0), expected.b0,
                                                EPSILON) &&
-         audiofilter::test::are_within_epsilon(actual.get_x(1), expected.b1,
+         audiofilter::test::are_within_absolute(actual.get_x(1), expected.b1,
                                                EPSILON) &&
-         audiofilter::test::are_within_epsilon(actual.get_x(2), expected.b2,
+         audiofilter::test::are_within_absolute(actual.get_x(2), expected.b2,
                                                EPSILON) &&
-         audiofilter::test::are_within_epsilon(actual.get_y(1), expected.a1,
+         audiofilter::test::are_within_absolute(actual.get_y(1), expected.a1,
                                                EPSILON) &&
-         audiofilter::test::are_within_epsilon(actual.get_y(2), expected.a2,
+         audiofilter::test::are_within_absolute(actual.get_y(2), expected.a2,
                                                EPSILON);
 }
 

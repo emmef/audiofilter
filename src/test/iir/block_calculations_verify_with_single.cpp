@@ -62,7 +62,7 @@ forward_is_same_as_single(const std::array<S, SAMPLES> &samples,
     single_output[o++] = implementation.single(history, x);
   }
   for (int i = ORDER; i < SAMPLES + ORDER; ++i) {
-    if (!audiofilter::test::are_within_epsilon(
+    if (!audiofilter::test::are_within_absolute(
             block_output.at(i), single_output.at(i), TYPED_EPSILON)) {
       return i - ORDER;
     }
@@ -207,7 +207,7 @@ backward_is_same_as_single(const std::array<S, SAMPLES> &samples,
     single_output[j] = implementation.single(history, input[j]);
   }
   for (int i = ORDER; i < SAMPLES + ORDER; ++i) {
-    if (!audiofilter::test::are_within_epsilon(
+    if (!audiofilter::test::are_within_absolute(
             block_output.at(i), single_output.at(i), TYPED_EPSILON)) {
       return i - ORDER;
     }

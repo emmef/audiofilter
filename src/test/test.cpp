@@ -36,7 +36,7 @@ TEST_CASE("Test sinusoid properties", "[test-utils]") {
   REQUIRE(sinus.sample_rate == sample_rate);
   REQUIRE(sinus.relative_frequency == relative_frequency);
   REQUIRE(sinus.period_samples == period);
-  if (!audiofilter::test::are_within_epsilon(sinus.frequency, frequency, 1e-10)) {
+  if (!audiofilter::test::are_within_absolute(sinus.frequency, frequency, 1e-10)) {
     REQUIRE(sinus.frequency == frequency);
   }
   REQUIRE(sinus.time_step == 2.0 * M_PI / period);

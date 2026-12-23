@@ -89,7 +89,7 @@ getFirstDifferentSamplePosition(bq_filter &reference,
     const auto &x = input[i];
     const bq_t expected = biquad_run(&reference, x);
     const bq_t actual = instance.single(h, x);
-    if (!audiofilter::test::are_within_epsilon(expected, actual, EPSILON)) {
+    if (!audiofilter::test::are_within_absolute(expected, actual, EPSILON)) {
       printf("%s(%s): reference and actual calculations not the same: %zu  % "
              "1.8e  % "
              "1.8e  (%1.8e)\n",
