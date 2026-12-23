@@ -22,8 +22,8 @@
 
 #include <atomic>
 #include <audiofilter/frequency.h>
-#include <random>
 #include <iostream>
+#include <random>
 
 namespace audiofilter::test {
 
@@ -61,11 +61,10 @@ struct measurement {
       : value(value), min_value(min_value), max_value(max_value) {}
 
   measurement(const double value, const double absolute_error)
-      : value(value), min_value(value - absolute_error),
-        max_value(value + absolute_error) {}
+      : measurement(value, value - absolute_error, value + absolute_error) {}
 
   static measurement relative(const double value, const double relative_error) {
-    return {value, value * (1.0 - relative_error), (1.0 + relative_error)};
+    return {value, value * (1.0 - relative_error), value * (1.0 + relative_error)};
   }
 
   [[nodiscard]] bool matches(const measurement &other) const noexcept {
@@ -89,7 +88,7 @@ static std::ostream &operator<<(std::ostream &os,
                                 const measurement &measurement) {
   os << "measurement{" << measurement.value;
   const double diff_plus = measurement.max_value - measurement.value;
-  const double diff_minus = measurement.value - measurement.max_value;
+  const double diff_minus = measurement.value - measurement.min_value;
   if (are_within_relative(diff_minus, diff_plus, 1e-4)) {
     os << " +/- " << diff_plus;
   } else {
@@ -113,19 +112,15 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
                       std::numeric_limits<size_t>::max() / 10ZU);
   }
 
-  static double get_sample_periods(const double relative_frequency) {
-    return 1.0 / relative_frequency;
-  }
-
   static double get_relative_error(const double period) {
     return 0.5 * pow(M_PI / period, 2.0);
   }
 
   sinusoid(const size_t sample_rate_, const double relative_frequency_)
       : sample_rate(validated_rate(sample_rate_)),
-        relative_frequency(audiofilter::frequency::clamped_relative_frequency(
+        relative_frequency(frequency::clamped_relative_frequency(
             relative_frequency_)),
-        period_samples(get_sample_periods(relative_frequency_)),
+        period_samples(1.0 / relative_frequency),
         time_step(M_PI * 2.0 / period_samples),
         relative_error(get_relative_error(period_samples)),
         frequency(relative_frequency * static_cast<double>(sample_rate)) {}
@@ -218,8 +213,7 @@ static const std::array<Sample, INPUT_SIZE> &get_random_input() {
 
   if (!flag.test_and_set()) {
     for (auto &x : input) {
-      x = factor *
-          static_cast<Sample>(next_random());
+      x = factor * static_cast<Sample>(next_random());
     }
   }
 

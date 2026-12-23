@@ -57,7 +57,7 @@ struct frequency {
 
   static double clamped_relative_frequency(const double relative_frequency) {
     return std::clamp(std::fabs(relative_frequency), 1.0 / FREQUENCY_MAX_RATIO,
-                      1.0);
+                      0.5);
   }
 
   static double relative_frequency(const double frequency,
@@ -75,6 +75,10 @@ struct frequency {
   static double angular_from_relative(const double relative_frequency) noexcept {
     return unsafe::angular_frequency(
         clamped_relative_frequency(relative_frequency));
+  }
+
+  static double warped_relative_frequency(const double relative_analogue_frequency) noexcept {
+    return atan(M_PI * relative_analogue_frequency) / M_PI;
   }
 };
 
