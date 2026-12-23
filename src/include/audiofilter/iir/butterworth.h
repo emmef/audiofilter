@@ -100,7 +100,7 @@ private:
   template <size_t order, class sub_class>
   static void set_coefficients_band(iir_filter<double, 2 * order> &filter,
                                     const double fcl, double fch,
-                                    const double scale = 1.0) {
+                                    double scale = 1.0) {
     static constexpr size_t order_2 = 2 * order;
     std::array<double, order_2> y{};
     sub_class::y_coefficients(fcl, fch, y);
@@ -122,7 +122,7 @@ private:
       dcof.fill(0);
       std::array<double, 2 * order> rcof = {};
 
-      const double theta = M_PI * fcf; // M_PI * fcf / 2.0
+      const double theta = M_PI * fcf; // M_PI * fcf / 2.0 ???
       const double st = sin(theta);    // sine of theta
       const double ct = cos(theta);    // cosine of theta
 

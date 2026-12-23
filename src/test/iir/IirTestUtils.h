@@ -24,7 +24,26 @@
 
 #include <atomic>
 #include <audiofilter/iir/coefficients.h>
+#include <iomanip>
+#include <iostream>
 #include <random>
+
+template <typename C, size_t order, audiofilter::util::range_check check>
+std::ostream &
+operator<<(std::ostream &out,
+           const audiofilter::iir::filter_base<C, order, check> &in) {
+
+  std::cout << std::setprecision(15);
+  std::cout << "filter<" << typeid(C).name() << "," << order << ">"
+            << std::endl;
+  for (size_t i = 0; i <= in.order(); i++) {
+    std::cout << "\tX[" << i << "]\t" << in.get_x(i) << std::endl;
+  }
+  for (size_t i = 1; i <= in.order(); i++) {
+    std::cout << "\tY[" << i << "]\t" << in.get_y(i) << std::endl;
+  }
+  return out;
+}
 
 namespace audiofilter::test {
 
@@ -99,7 +118,9 @@ public:
     iir::iir_filter<C, O>::backward_next(count, in, out);
   }
 
-  [[nodiscard]] virtual const char *name() const { return "invoke_coefficients_default"; }
+  [[nodiscard]] virtual const char *name() const {
+    return "invoke_coefficients_default";
+  }
 
   virtual ~invoke_coefficients() = default;
 };
@@ -121,7 +142,9 @@ public:
     invoke_coefficients<C, S, 2>::backward_biquad(count, in, out);
   };
 
-  [[nodiscard]] const char *name() const override { return "invoke_coefficients_biquad"; }
+  [[nodiscard]] const char *name() const override {
+    return "invoke_coefficients_biquad";
+  }
 };
 
 template <typename C, typename S>

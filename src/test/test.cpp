@@ -17,6 +17,7 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <iostream>
 #include <utils.h>
 
@@ -31,7 +32,7 @@ using sinusoid = audiofilter::test::sinusoid<sinusoid_class>;
 
 
 TEST_CASE("Test sinusoid properties", "[test-utils]") {
-  constexpr double period = 1.0 / relative_frequency;
+  constexpr double period = 1.0 /  relative_frequency;
   sinusoid<sinusoid_class::sinus> sinus(sample_rate, relative_frequency);
   REQUIRE(sinus.sample_rate == sample_rate);
   REQUIRE(sinus.relative_frequency == relative_frequency);
@@ -60,6 +61,21 @@ TEST_CASE("Test cosinus values (cosinus)", "[test-utils]") {
     REQUIRE(sinus() == cos(t * sinus.time_step));
   }
   REQUIRE(sinus.t() == count);
+}
+
+TEST_CASE("Test sinus time step (cosinus)", "[test-utils]") {
+  static constexpr size_t period_samples = 4;
+  static constexpr size_t frequency_reciprocal = 4;
+  static constexpr size_t sample_rate = frequency_reciprocal * period_samples;
+  static constexpr double relative_frequency = 1.0 / frequency_reciprocal;
+
+  sinusoid<sinusoid_class::sinus> sinus(sample_rate, relative_frequency);
+  constexpr double epsilon = 1e-12;
+  CHECK_THAT(sinus.t_value(0), Catch::Matchers::WithinAbs(0.0, epsilon));
+  CHECK_THAT(sinus.t_value(1), Catch::Matchers::WithinAbs(1.0, epsilon));
+  CHECK_THAT(sinus.t_value(2), Catch::Matchers::WithinAbs(0.0, epsilon));
+  CHECK_THAT(sinus.t_value(3), Catch::Matchers::WithinAbs(-1.0, epsilon));
+  CHECK_THAT(sinus.t_value(4), Catch::Matchers::WithinAbs(0.0, epsilon));
 }
 
 TEST_CASE("Test sinusoid amplitude within error", "[test-utils]") {
