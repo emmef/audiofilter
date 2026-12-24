@@ -1,7 +1,7 @@
-#ifndef AUDIOFILTER_IIR_M_COEFFICIENTS_H
-#define AUDIOFILTER_IIR_M_COEFFICIENTS_H
+#ifndef AUDIOFILTER_IIR_M_IIR_FILTER_H
+#define AUDIOFILTER_IIR_M_IIR_FILTER_H
 /*
- * audiofilter/iir/coefficients.h
+ * audiofilter/iir/iir_filter.h
  *
  * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
  * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
@@ -171,19 +171,19 @@ public:
     y_.set(index, static_cast<Coefficient>(value));
   }
 
-  Coefficient get_x(const size_t index) const
+  [[nodiscard]] Coefficient get_x(const size_t index) const
       noexcept(check != util::range_check::THROW) {
     return x_.get(index);
   }
 
-  Coefficient get_y(const size_t index) const
+  [[nodiscard]] Coefficient get_y(const size_t index) const
       noexcept(check != util::range_check::THROW) {
     return y_.get(index);
   }
 
-  auto const &get_x_data() const { return x_; }
+  [[nodiscard]] auto const &get_x_data() const { return x_; }
 
-  auto const &get_y_data() const { return y_; }
+  [[nodiscard]] auto const &get_y_data() const { return y_; }
 
   /**
    * Filters a single input, using the history of inputs and outputs for the
@@ -435,7 +435,7 @@ template <typename Sample, size_t O>
 using history = history_base<Sample, O, util::range_check::UNCHECKED>;
 
 template <typename Coefficient, typename Sample, size_t O>
-struct iir_filter_with_history : public filter_single<Sample> {
+struct iir_filter_with_history : filter_single<Sample> {
   iir_filter<Coefficient, O> filter_{};
   history<Sample, O> history_{};
 
@@ -446,4 +446,4 @@ struct iir_filter_with_history : public filter_single<Sample> {
 
 } // namespace audiofilter::iir
 
-#endif // AUDIOFILTER_IIR_M_COEFFICIENTS_H
+#endif // AUDIOFILTER_IIR_M_IIR_FILTER_H

@@ -16,7 +16,7 @@
  * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "IirTestUtils.h"
-#include <audiofilter/iir/coefficients.h>
+#include <audiofilter/iir/iir_filter.h>
 #include <catch2/catch_test_macros.hpp>
 #include <iostream>
 #include <utils.h>
@@ -36,13 +36,12 @@ TEST_CASE("", "[iir]") {
   iir_filter.filter_ =
       audiofilter::test::get_random_coefficients<coefficient, ORDER>();
 
-  auto &input = audiofilter::test::get_random_input<sample, TEST_SAMPLES>();
-
-  for (const auto &x : input) {
+  for (auto &input =
+           audiofilter::test::get_random_input<sample, TEST_SAMPLES>();
+       const auto &x : input) {
     const auto expected = iir_filter.filter_.apply(history, x);
-    const auto actual = iir_filter.apply(x);
 
-    if (expected != actual) {
+    if (const auto actual = iir_filter.apply(x); expected != actual) {
       std::cerr << "Comparing calculation of " << typeid(iir_filter).name()
                 << " and " << typeid(decltype(iir_filter.filter_)).name()
                 << ": mismatch at sample " << (&x - input.begin())

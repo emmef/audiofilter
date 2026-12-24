@@ -25,7 +25,7 @@
 
 #include "IirTestUtils.h"
 #include <array>
-#include <audiofilter/iir/coefficients.h>
+#include <audiofilter/iir/iir_filter.h>
 #include <catch2/benchmark/catch_benchmark.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -38,8 +38,7 @@ template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
   requires(std::is_base_of_v<
            audiofilter::test::invoke_coefficients<C, S, ORDER>, impl>)
 static ptrdiff_t
-forward_is_same_as_single(const std::array<S, SAMPLES> &samples,
-                          const char *samplesDescription) {
+forward_is_same_as_single(const std::array<S, SAMPLES> &samples) {
   static constexpr S TYPED_EPSILON = static_cast<S>(EPSILON);
 
   std::array<S, SAMPLES + ORDER> input = {0};
@@ -75,7 +74,7 @@ template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
            audiofilter::test::invoke_coefficients<C, S, ORDER>, impl>)
 static ptrdiff_t forward_is_same_as_single_noise() {
   return forward_is_same_as_single<C, S, SAMPLES, ORDER, impl>(
-      audiofilter::test::get_random_input<S, SAMPLES>(), "noise");
+      audiofilter::test::get_random_input<S, SAMPLES>());
 }
 
 template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
@@ -83,7 +82,7 @@ template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
            audiofilter::test::invoke_coefficients<C, S, ORDER>, impl>)
 static ptrdiff_t forward_is_same_as_single_impulse() {
   return forward_is_same_as_single<C, S, SAMPLES, ORDER, impl>(
-      audiofilter::test::get_impulse_input<S, SAMPLES>(), "impulse");
+      audiofilter::test::get_impulse_input<S, SAMPLES>());
 }
 
 TEST_CASE("filter.forward() yields same as pers-sample filter.filter(): noise",
@@ -183,8 +182,7 @@ template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
   requires(std::is_base_of_v<
            audiofilter::test::invoke_coefficients<C, S, ORDER>, impl>)
 static ptrdiff_t
-backward_is_same_as_single(const std::array<S, SAMPLES> &samples,
-                           const char *samplesDescription) {
+backward_is_same_as_single(const std::array<S, SAMPLES> &samples) {
   static constexpr S TYPED_EPSILON = static_cast<S>(EPSILON);
 
   std::array<S, SAMPLES + ORDER> input = {0};
@@ -220,7 +218,7 @@ template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
            audiofilter::test::invoke_coefficients<C, S, ORDER>, impl>)
 static ptrdiff_t backward_is_same_as_single_noise() {
   return backward_is_same_as_single<C, S, SAMPLES, ORDER, impl>(
-      audiofilter::test::get_random_input<S, SAMPLES>(), "noise");
+      audiofilter::test::get_random_input<S, SAMPLES>());
 }
 
 template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
@@ -228,7 +226,7 @@ template <typename C, typename S, size_t SAMPLES, size_t ORDER, class impl>
            audiofilter::test::invoke_coefficients<C, S, ORDER>, impl>)
 static ptrdiff_t backward_is_same_as_single_impulse() {
   return backward_is_same_as_single<C, S, SAMPLES, ORDER, impl>(
-      audiofilter::test::get_impulse_input<S, SAMPLES>(), "impulse");
+      audiofilter::test::get_impulse_input<S, SAMPLES>());
 }
 
 TEST_CASE("filter.backward() yields same as pers-sample filter.filter(): noise",

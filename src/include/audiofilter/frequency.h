@@ -59,7 +59,7 @@ struct relative_frequency {
 
 struct angular_speed {
 
-  static constexpr double clamp(const double relative) {
+  static constexpr double of(const double relative) {
     return 2.0 * M_PI * relative_frequency::clamp(relative);
   }
 
@@ -74,7 +74,6 @@ struct angular_speed {
   static constexpr double of_analogue(const double frequency, const double rate) {
     return 2.0 * M_PI *  relative_frequency::of_analogue(frequency, rate);
   }
-
 };
 
 } // namespace audiofilter

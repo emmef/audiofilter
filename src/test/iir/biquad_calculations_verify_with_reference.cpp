@@ -24,7 +24,7 @@
 
 #include "IirTestUtils.h"
 #include <array>
-#include <audiofilter/iir/coefficients.h>
+#include <audiofilter/iir/iir_filter.h>
 #include <biquad/biquad.h>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
@@ -87,8 +87,8 @@ getFirstDifferentSamplePosition(bq_filter &reference,
   for (size_t i = 0; i < INPUT_SIZE; i++) {
     const auto &x = input[i];
     const bq_t expected = biquad_run(&reference, x);
-    const bq_t actual = instance.single(h, x);
-    if (!audiofilter::test::are_within_absolute(expected, actual, EPSILON)) {
+    if (const bq_t actual = instance.single(h, x);
+        !audiofilter::test::are_within_absolute(expected, actual, EPSILON)) {
       printf("%s(%s): reference and actual calculations not the same: %zu  % "
              "1.8e  % "
              "1.8e  (%1.8e)\n",

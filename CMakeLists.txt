@@ -3,6 +3,17 @@ project("audiofilter" VERSION 0.0.1 DESCRIPTION "Audio filter utilities header l
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if (MSVC)
+    # warning level 4
+    target_add_compile_options(/W4)
+    # all warnings as errors
+    target_add_compile_options(/WX)
+else ()
+    # lots of warnings
+    add_compile_options(-Wall -Wextra -pedantic-errors -w)
+    # all warnings as errors
+    #add_compile_options(-Werror)
+endif ()
 
 
 # Define the interface (header-only) library
@@ -31,7 +42,7 @@ install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.pc DESTINATION ${CMAKE_INSTALL
 set(PROJECT_HEADERS
         src/include/audiofilter/iir/biquad.h
         src/include/audiofilter/iir/butterworth.h
-        src/include/audiofilter/iir/coefficients.h
+        src/include/audiofilter/iir/iir_filter.h
         src/include/audiofilter/util/arrays.h
         src/include/audiofilter/filter.h
         src/include/audiofilter/frequency.h
@@ -64,4 +75,5 @@ if (Catch2_FOUND)
     target_compile_features(${TEST_PROJECT} PUBLIC cxx_std_26)
     target_link_libraries(${TEST_PROJECT} PRIVATE Catch2::Catch2WithMain stdc++ m)
     target_compile_definitions(${TEST_PROJECT} PRIVATE IIR_BIQUAD_FALLBACK_DISABLE=true)
+
 endif ()

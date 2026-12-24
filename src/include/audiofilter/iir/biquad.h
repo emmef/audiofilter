@@ -24,7 +24,7 @@
 
 #include <algorithm>
 #include <audiofilter/frequency.h>
-#include <audiofilter/iir/coefficients.h>
+#include <audiofilter/iir/iir_filter.h>
 #include <cmath>
 
 namespace audiofilter::iir {
@@ -45,17 +45,17 @@ struct biquad {
     const double sw = sin(angular);
     const double J = pow(10.0, gain * 0.025);
     const double g =
-        sw * sinh(static_cast<double>(M_LN2 / 2.0) *
+        sw * sinh(M_LN2 / 2.0 *
                   std::clamp(bandwidth, BANDWIDTH_MIN, BANDWIDTH_MAX) *
                   angular / sw);
-    const double a0r = 1.0 / (1.0 + (g / J));
+    const double a0r = 1.0 / (1.0 + g / J);
 
     iir_filter<double, 2> f;
-    f.set_x(0, (1.0 + (g * J)) * a0r);
-    f.set_x(1, (-2.0 * cw) * a0r);
-    f.set_x(2, (1.0 - (g * J)) * a0r);
-    f.set_y(1, -(f.get_x(1)));
-    f.set_y(2, ((g / J) - 1.0) * a0r);
+    f.set_x(0, (1.0 + g * J) * a0r);
+    f.set_x(1, -2.0 * cw * a0r);
+    f.set_x(2, (1.0 - g * J) * a0r);
+    f.set_y(1, -f.get_x(1));
+    f.set_y(2, (g / J - 1.0) * a0r);
     return f;
   }
 
@@ -67,8 +67,8 @@ struct biquad {
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
     const double b =
-        sqrt(((1.0 + A * A) / std::clamp(slope, SLOPE_MIN, SLOPE_MAX)) -
-             ((A - 1.0) * (A - 1.0)));
+        sqrt((1.0 + A * A) / std::clamp(slope, SLOPE_MIN, SLOPE_MAX) -
+             (A - 1.0) * (A - 1.0));
     const double apc = cw * (A + 1.0);
     const double amc = cw * (A - 1.0);
     const double bs = b * sw;
@@ -92,8 +92,8 @@ struct biquad {
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
     const double b =
-        sqrt(((1.0 + A * A) / std::clamp(slope, SLOPE_MIN, SLOPE_MAX)) -
-             ((A - 1.0) * (A - 1.0)));
+        sqrt((1.0 + A * A) / std::clamp(slope, SLOPE_MIN, SLOPE_MAX) -
+             (A - 1.0) * (A - 1.0));
     const double apc = cw * (A + 1.0);
     const double amc = cw * (A - 1.0);
     const double bs = b * sw;
@@ -186,20 +186,6 @@ struct biquad {
     const double c = angular / (2.0 * M_PI);
     const double x = fudgeFrequencyFactor / c;
     return fudgeLowCorrection * atan(x * x);
-  }
-
-  static iir_filter<double, 2>
-  low_pass_butterworth2(const double fc, const double bandwidth,
-                        const double sample_frequency) {
-    return low_pass(fc, butterworth_bandwidth(fc, sample_frequency),
-                    sample_frequency);
-  }
-
-  static iir_filter<double, 2>
-  high_pass_butterworth2(const double fc, const double bandwidth,
-                         const double sample_frequency) {
-    return high_pass(fc, butterworth_bandwidth(fc, sample_frequency),
-                     sample_frequency);
   }
 };
 

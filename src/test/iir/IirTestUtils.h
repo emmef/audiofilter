@@ -23,7 +23,7 @@
 #include "utils.h"
 
 #include <atomic>
-#include <audiofilter/iir/coefficients.h>
+#include <audiofilter/iir/iir_filter.h>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -51,6 +51,7 @@ template <typename C, typename S, unsigned O> class invoke_coefficients {
   iir::iir_filter<C, O> filter_;
 
 protected:
+
   S filter_single(iir::history<S, O> &h, const S &in) const {
     return filter_.apply(h, in);
   }
@@ -92,13 +93,15 @@ protected:
   }
 
 public:
+  invoke_coefficients() : filter_(0) {}
+
   iir::iir_filter<C, O> &filter() { return filter_; }
 
   virtual S single(iir::history<S, O> &h, const S &in) const {
     return filter_single(h, in);
   }
 
-  virtual void forward(size_t count, const S *__restrict in,
+  virtual void forward(const size_t count, const S *__restrict in,
                        S *__restrict out) const {
     forward_default(count, in, out);
   }
@@ -108,10 +111,10 @@ public:
     iir::iir_filter<C, O>::forward_next(count, in, out);
   }
 
-  virtual void backward(size_t count, const S *__restrict in,
+  virtual void backward(const size_t count, const S *__restrict in,
                         S *__restrict out) const {
     backward_default(count, in, out);
-  };
+  }
 
   void backward_next(size_t count, const S *__restrict in,
                      S *__restrict out) const {
@@ -140,7 +143,7 @@ public:
   void backward(size_t count, const S *__restrict in,
                 S *__restrict out) const override {
     invoke_coefficients<C, S, 2>::backward_biquad(count, in, out);
-  };
+  }
 
   [[nodiscard]] const char *name() const override {
     return "invoke_coefficients_biquad";
@@ -157,7 +160,7 @@ public:
 
   [[nodiscard]] const char *name() const override {
     return "invoke_coefficients_biquad_in_place";
-  };
+  }
 };
 
 template <typename Coeff, unsigned O>
@@ -175,7 +178,7 @@ const iir::iir_filter<Coeff, O> &get_random_coefficients() {
           std::ranges::find(generated, t) == generated.end()) {
         generated[i] = t;
         i++;
-      };
+      }
     } while (i < generated.size());
 
     Coeff absSum = 0.0;
