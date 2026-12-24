@@ -65,14 +65,12 @@ static void configure(audiofilter::iir::iir_filter<double, order> &filter,
         default_center_frequency, sample_rate);
     switch (type) {
     case filter_type::BQ_HP: {
-      auto iir_filter_base = audiofilter::iir::biquad::high_pass(
+      audiofilter::iir::biquad::high_pass(filter,
           default_center_frequency, bandwidth, sample_rate);
-      filter = iir_filter_base;
     } break;
     case filter_type::BQ_LP: {
-      auto iir_filter_base = audiofilter::iir::biquad::low_pass(
+      audiofilter::iir::biquad::low_pass(filter,
           default_center_frequency, bandwidth, sample_rate);
-      filter = iir_filter_base;
     } break;
     }
   }
