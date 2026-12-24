@@ -37,15 +37,6 @@ struct biquad {
 
   template <typename Coefficient, util::range_check check>
   static iir_filter_base<Coefficient, 2, check> &
-  parametric(iir_filter_base<Coefficient, 2, check> &filter, const double fc,
-             const double gain, const double bandwidth,
-             const double sample_frequency) {
-    return parametric(filter, relative_frequency::of(fc, sample_frequency),
-                      gain, bandwidth);
-  }
-
-  template <typename Coefficient, util::range_check check>
-  static iir_filter_base<Coefficient, 2, check> &
   parametric(iir_filter_base<Coefficient, 2, check> &filter,
              const double relative_frequency, const double gain,
              const double bandwidth) {
@@ -70,18 +61,10 @@ struct biquad {
 
   template <typename Coefficient, util::range_check check>
   static iir_filter_base<Coefficient, 2, check> &
-  low_shelve(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-             const double gain, const double slope,
-             const double sample_frequency) {
-    return low_shelve(f, relative_frequency::of(fc, sample_frequency), gain,
-                      slope);
-  }
-
-  template <typename Coefficient, util::range_check check>
-  static iir_filter_base<Coefficient, 2, check> &
-  low_shelve(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-             const double gain, const double slope) {
-    const double angular = angular_speed::of(fc);
+  low_shelve(iir_filter_base<Coefficient, 2, check> &filter,
+             const double relative_frequency, const double gain,
+             const double slope) {
+    const double angular = angular_speed::of(relative_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
@@ -93,29 +76,21 @@ struct biquad {
     const double bs = b * sw;
     const double a0r = 1.0 / (A + 1.0 + amc + bs);
 
-    f.set_x(0, a0r * A * (A + 1.0 - amc + bs));
-    f.set_x(1, a0r * 2.0 * A * (A - 1.0 - apc));
-    f.set_x(2, a0r * A * (A + 1.0 - amc - bs));
-    f.set_y(1, a0r * 2.0 * (A - 1.0 + apc));
-    f.set_y(2, a0r * (-A - 1.0 - amc + bs));
+    filter.set_x(0, a0r * A * (A + 1.0 - amc + bs));
+    filter.set_x(1, a0r * 2.0 * A * (A - 1.0 - apc));
+    filter.set_x(2, a0r * A * (A + 1.0 - amc - bs));
+    filter.set_y(1, a0r * 2.0 * (A - 1.0 + apc));
+    filter.set_y(2, a0r * (-A - 1.0 - amc + bs));
 
-    return f;
+    return filter;
   }
 
   template <typename Coefficient, util::range_check check>
   static iir_filter_base<Coefficient, 2, check> &
-  high_shelve(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-              const double gain, const double slope,
-              const double sample_frequency) {
-    return high_shelve(f, relative_frequency::of(fc, sample_frequency), gain,
-                       slope);
-  }
-
-  template <typename Coefficient, util::range_check check>
-  static iir_filter_base<Coefficient, 2, check> &
-  high_shelve(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-              const double gain, const double slope) {
-    const double angular = angular_speed::of(fc);
+  high_shelve(iir_filter_base<Coefficient, 2, check> &filter,
+              const double relative_frequency, const double gain,
+              const double slope) {
+    const double angular = angular_speed::of(relative_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
@@ -127,82 +102,59 @@ struct biquad {
     const double bs = b * sw;
     const double a0r = 1.0 / (A + 1.0 - amc + bs);
 
-    f.set_x(0, a0r * A * (A + 1.0 + amc + bs));
-    f.set_x(1, a0r * -2.0 * A * (A - 1.0 + apc));
-    f.set_x(2, a0r * A * (A + 1.0 + amc - bs));
-    f.set_y(1, a0r * -2.0 * (A - 1.0 - apc));
-    f.set_y(2, a0r * (-A - 1.0 + amc + bs));
-    return f;
+    filter.set_x(0, a0r * A * (A + 1.0 + amc + bs));
+    filter.set_x(1, a0r * -2.0 * A * (A - 1.0 + apc));
+    filter.set_x(2, a0r * A * (A + 1.0 + amc - bs));
+    filter.set_y(1, a0r * -2.0 * (A - 1.0 - apc));
+    filter.set_y(2, a0r * (-A - 1.0 + amc + bs));
+    return filter;
   }
 
   template <typename Coefficient, util::range_check check>
   static iir_filter_base<Coefficient, 2, check> &
-  low_pass(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-           const double bandwidth, const double sample_frequency) {
-    return low_pass(f, relative_frequency::of(fc, sample_frequency), bandwidth);
-  }
-
-  template <typename Coefficient, util::range_check check>
-  static iir_filter_base<Coefficient, 2, check> &
-  low_pass(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-           const double bandwidth) {
+  low_pass(iir_filter_base<Coefficient, 2, check> &filter,
+           const double relative_frequency, const double bandwidth) {
     const double bw = std::clamp(bandwidth, BANDWIDTH_MIN, BANDWIDTH_MAX);
-    const double omega = angular_speed::of(fc);
+    const double omega = angular_speed::of(relative_frequency);
     const double sn = sin(omega);
     const double cs = cos(omega);
     const double alpha = sn * sinh(M_LN2 / 2.0 * bw * omega / sn);
 
     const double a0r = 1.0 / (1.0 + alpha);
 
-    f.set_x(0, a0r * (1.0 - cs) * 0.5);
-    f.set_x(1, a0r * (1.0 - cs));
-    f.set_x(2, a0r * (1.0 - cs) * 0.5);
-    f.set_y(1, a0r * (2.0 * cs));
-    f.set_y(2, a0r * (alpha - 1.0));
-    return f;
+    filter.set_x(0, a0r * (1.0 - cs) * 0.5);
+    filter.set_x(1, a0r * (1.0 - cs));
+    filter.set_x(2, a0r * (1.0 - cs) * 0.5);
+    filter.set_y(1, a0r * (2.0 * cs));
+    filter.set_y(2, a0r * (alpha - 1.0));
+    return filter;
   }
 
   template <typename Coefficient, util::range_check check>
   static iir_filter_base<Coefficient, 2, check> &
-  high_pass(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-            const double bandwidth, const double sample_frequency) {
-    return high_pass(f, relative_frequency::of(fc, sample_frequency),
-                     bandwidth);
-  }
-
-  template <typename Coefficient, util::range_check check>
-  static iir_filter_base<Coefficient, 2, check> &
-  high_pass(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-            const double bandwidth) {
+  high_pass(iir_filter_base<Coefficient, 2, check> &filter,
+            const double relative_frequency, const double bandwidth) {
     const double bw = std::clamp(bandwidth, BANDWIDTH_MIN, BANDWIDTH_MAX);
-    const double omega = angular_speed::of(fc);
+    const double omega = angular_speed::of(relative_frequency);
     const double sn = sin(omega);
     const double cs = cos(omega);
     const double alpha = sn * sinh(M_LN2 / 2.0 * bw * omega / sn);
 
     const double a0r = 1.0 / (1.0 + alpha);
 
-    f.set_x(0, a0r * (1.0 + cs) * 0.5);
-    f.set_x(1, a0r * -(1.0 + cs));
-    f.set_x(2, a0r * (1.0 + cs) * 0.5);
-    f.set_y(1, a0r * (2.0 * cs));
-    f.set_y(2, a0r * (alpha - 1.0));
-    return f;
+    filter.set_x(0, a0r * (1.0 + cs) * 0.5);
+    filter.set_x(1, a0r * -(1.0 + cs));
+    filter.set_x(2, a0r * (1.0 + cs) * 0.5);
+    filter.set_y(1, a0r * (2.0 * cs));
+    filter.set_y(2, a0r * (alpha - 1.0));
+    return filter;
   }
 
   template <typename Coefficient, util::range_check check>
   static iir_filter_base<Coefficient, 2, check> &
-  band_pass(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-            const double bandwidth, const double sample_frequency) {
-    return band_pass(f, relative_frequency::of(fc, sample_frequency),
-                     bandwidth);
-  }
-
-  template <typename Coefficient, util::range_check check>
-  static iir_filter_base<Coefficient, 2, check> &
-  band_pass(iir_filter_base<Coefficient, 2, check> &f, const double fc,
-            const double bandwidth) {
-    const double angular = angular_speed::of(fc);
+  band_pass(iir_filter_base<Coefficient, 2, check> &filter,
+            const double relative_frequency, const double bandwidth) {
+    const double angular = angular_speed::of(relative_frequency);
     const double sn = sin(angular);
     const double cs = cos(angular);
     const double alpha =
@@ -212,27 +164,26 @@ struct biquad {
 
     const double a0r = 1.0 / (1.0 + alpha);
 
-    f.set_x(0, a0r * alpha);
-    f.set_x(1, 0.0);
-    f.set_x(2, a0r * -alpha);
-    f.set_y(1, a0r * (2.0 * cs));
-    f.set_y(2, a0r * (alpha - 1.0));
-    return f;
+    filter.set_x(0, a0r * alpha);
+    filter.set_x(1, 0.0);
+    filter.set_x(2, a0r * -alpha);
+    filter.set_y(1, a0r * (2.0 * cs));
+    filter.set_y(2, a0r * (alpha - 1.0));
+    return filter;
   }
 
   /**
    * Calculates the bandwidth/Q parameter so that the biquad filter emulates a
    * butterworth second order filter with high accuracy.
-   * @param frequency The cutoff frequency
-   * @param sample_rate The sample rate
+   * @param relative_frequency The cutoff frequency relative to the sample rate.
    * @return The necessary bandwidth parameter.
    */
-  static double butterworth_bandwidth(const double frequency,
-                                      const double sample_rate) {
+  static double butterworth_bandwidth(const double relative_frequency) {
     static constexpr double fudgeFrequencyFactor = 0.311971724033356;
     static constexpr double fudgeLowCorrection = 1.209553281779139;
 
-    const double angular = angular_speed::of(frequency, sample_rate);
+    const double angular =
+        angular_speed::of(relative_frequency::clamp(relative_frequency));
 
     const double c = angular / (2.0 * M_PI);
     const double x = fudgeFrequencyFactor / c;

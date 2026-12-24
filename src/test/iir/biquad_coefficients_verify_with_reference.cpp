@@ -32,15 +32,15 @@ static constexpr float EPSILON = 5e-7;
 
 static bool are_equal(const filter &actual, const biquad &expected) {
   return audiofilter::test::are_within_absolute(actual.get_x(0), expected.b0,
-                                               EPSILON) &&
+                                                EPSILON) &&
          audiofilter::test::are_within_absolute(actual.get_x(1), expected.b1,
-                                               EPSILON) &&
+                                                EPSILON) &&
          audiofilter::test::are_within_absolute(actual.get_x(2), expected.b2,
-                                               EPSILON) &&
+                                                EPSILON) &&
          audiofilter::test::are_within_absolute(actual.get_y(1), expected.a1,
-                                               EPSILON) &&
+                                                EPSILON) &&
          audiofilter::test::are_within_absolute(actual.get_y(2), expected.a2,
-                                               EPSILON);
+                                                EPSILON);
 }
 
 namespace {
@@ -128,7 +128,8 @@ struct test_scenario_low_pass : public test_scenario_pass {
   [[nodiscard]] std::string name() const final { return "low_pass"; }
   filter calculate(bq_t fc, bq_t fs, bq_t bandwidth) final {
     filter f;
-    return biquad_calculator::low_pass(f, fc, bandwidth, fs);
+    return biquad_calculator::low_pass(
+        f, audiofilter::relative_frequency::of(fc, fs), bandwidth);
   }
   biquad reference(bq_t fc, bq_t fs, bq_t bandwidth) final {
     biquad result;
@@ -141,7 +142,8 @@ struct test_scenario_high_pass : public test_scenario_pass {
   std::string name() const final { return "high_pass"; }
   filter calculate(bq_t fc, bq_t fs, bq_t bandwidth) final {
     filter f;
-    return biquad_calculator::high_pass(f, fc, bandwidth, fs);
+    return biquad_calculator::high_pass(
+        f, audiofilter::relative_frequency::of(fc, fs), bandwidth);
   }
   biquad reference(bq_t fc, bq_t fs, bq_t bandwidth) final {
     biquad result;
@@ -154,7 +156,7 @@ struct test_scenario_band_pass : public test_scenario_pass {
   std::string name() const final { return "band_pass"; }
   filter calculate(bq_t fc, bq_t fs, bq_t bandwidth) final {
     filter f;
-    return biquad_calculator::band_pass(f, fc, bandwidth, fs);
+    return biquad_calculator::band_pass(f, audiofilter::relative_frequency::of(fc, fs), bandwidth);
   }
   biquad reference(bq_t fc, bq_t fs, bq_t bandwidth) final {
     biquad result;
@@ -212,7 +214,8 @@ struct test_scenario_parametric : public test_scenario_gain_plus_one {
 
   filter calculate(bq_t fc, bq_t fs, bq_t gain, bq_t bandwidth) override {
     filter f;
-    return biquad_calculator::parametric(f, fc, gain, bandwidth, fs);
+    return biquad_calculator::parametric(
+        f, audiofilter::relative_frequency::of(fc, fs), gain, bandwidth);
   }
   biquad reference(bq_t fc, bq_t fs, bq_t gain, bq_t bandwidth) override {
     biquad result;
@@ -232,7 +235,8 @@ struct test_scenario_shelve_low : public test_scenario_shelve {
 
   filter calculate(bq_t fc, bq_t fs, bq_t gain, bq_t slope) override {
     filter f;
-    return biquad_calculator::low_shelve(f, fc, gain, slope, fs);
+    return biquad_calculator::low_shelve(
+        f, audiofilter::relative_frequency::of(fc, fs), gain, slope);
   }
   biquad reference(bq_t fc, bq_t fs, bq_t gain, bq_t slope) {
     biquad result;
@@ -245,7 +249,8 @@ struct test_scenario_shelve_hi : public test_scenario_shelve {
   std::string name() const override { return "high_shelve"; }
   filter calculate(bq_t fc, bq_t fs, bq_t gain, bq_t slope) override {
     filter f;
-    return biquad_calculator::high_shelve(f, fc, gain, slope, fs);
+    return biquad_calculator::high_shelve(
+        f, audiofilter::relative_frequency::of(fc, fs), gain, slope);
   }
   biquad reference(bq_t fc, bq_t fs, bq_t gain, bq_t slope) {
     biquad result;

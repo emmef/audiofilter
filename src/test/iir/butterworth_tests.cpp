@@ -62,15 +62,15 @@ static void configure(audiofilter::iir::iir_filter<double, order> &filter,
   }
   if constexpr (order == 2) {
     const double bandwidth = audiofilter::iir::biquad::butterworth_bandwidth(
-        default_center_frequency, sample_rate);
+        audiofilter::relative_frequency::of(default_center_frequency, sample_rate));
     switch (type) {
     case filter_type::BQ_HP: {
       audiofilter::iir::biquad::high_pass(filter,
-          default_center_frequency, bandwidth, sample_rate);
+          audiofilter::relative_frequency::of(default_center_frequency, sample_rate), bandwidth);
     } break;
     case filter_type::BQ_LP: {
       audiofilter::iir::biquad::low_pass(filter,
-          default_center_frequency, bandwidth, sample_rate);
+          audiofilter::relative_frequency::of(default_center_frequency, sample_rate), bandwidth);
     } break;
     }
   }
