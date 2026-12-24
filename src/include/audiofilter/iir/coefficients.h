@@ -31,7 +31,6 @@ namespace audiofilter::iir {
  */
 static constexpr size_t MAX_ORDER = 32;
 
-
 struct range_check_names {
   static const char *history_x() { return "history.x_"; }
   static const char *history_y() { return "history.y_"; }
@@ -43,12 +42,11 @@ struct range_check_names {
  * Describes history samples for an infinite response or "recursive" filter of
  * order <code>O</code>.
  *
- * See @class filter_base
+ * See @class iir_filter_base
  *
  * @tparam Sample the type of sample, which must be floating point.
  * @tparam O the filter order.
- * @tparam setter describes how setting values behaves.
- * @tparam getter describes how getting values behaves.
+ * @tparam check describes how invalid indexes are handled
  */
 template <typename Sample, size_t O, util::range_check check>
   requires(O < MAX_ORDER && std::is_floating_point_v<Sample>)
@@ -80,24 +78,6 @@ public:
   void zero() noexcept {
     x_.array.fill(0);
     y_.array.fill(0);
-  }
-
-  void push(const Sample &x, const Sample &y) noexcept
-    requires(O == 2)
-  {
-    x_[1] = x_[0];
-    x_[0] = x;
-    y_[1] = y_[0];
-    y_[0] = y;
-  }
-
-  void pushYInX2(const Sample &x) noexcept
-    requires(O == 2)
-  {
-    y_[1] = y_[0];
-    y_[0] = x_[1];
-    x_[1] = x_[0];
-    x_[0] = x;
   }
 
   void set_X(const size_t index,
@@ -133,12 +113,11 @@ public:
  * </code>
  * @tparam Coefficient the type of coefficient, which must be floating point.
  * @tparam O the filter order.
- * @tparam setter describes how setting values behaves.
- * @tparam getter describes how getting values behaves.
+ * @tparam check describes how invalid indexes are handled
  */
 template <typename Coefficient, size_t O, util::range_check check>
   requires(O < MAX_ORDER && std::is_floating_point_v<Coefficient>)
-class filter_base {
+class iir_filter_base {
 
 protected:
   util::checked_array<Coefficient, O + 1, false, check,
@@ -158,24 +137,18 @@ public:
    * To allow for equivalence testing, this fallback behavior can be
    * disabled.
    */
-#ifndef IIR_BIQUAD_FALLBACK_DISABLE
-  static constexpr bool use_biquad_fallback = is_biquad_order;
-#else
-  static constexpr bool use_biquad_fallback = false;
-#endif
+  iir_filter_base() noexcept = default;
 
-  filter_base() noexcept = default;
-
-  explicit filter_base(const Coefficient &filled_with)
+  explicit iir_filter_base(const Coefficient &filled_with)
       : x_(filled_with), y_(filled_with) {}
 
   template <typename T, util::range_check other_check>
-  explicit filter_base(const filter_base<T, O, other_check> &source) noexcept
+  explicit iir_filter_base(const iir_filter_base<T, O, other_check> &source) noexcept
       : x_(source.get_x_data()), y_(source.get_y_data()) {}
 
   template <typename T, util::range_check other_check>
-  filter_base &
-  operator=(const filter_base<T, O, other_check> &source) noexcept {
+  iir_filter_base &
+  operator=(const iir_filter_base<T, O, other_check> &source) noexcept {
     x_ = source.get_x_data();
     y_ = source.get_y_data();
     return *this;
@@ -223,9 +196,14 @@ public:
    * @return The filtered value.
    */
   template <typename S, util::range_check other_check>
-    requires(!use_biquad_fallback)
   S apply(history_base<S, O, other_check> &history,
-           const S &input) const noexcept {
+          const S &input) const noexcept {
+#ifndef IIR_BIQUAD_FALLBACK_DISABLE
+    if constexpr (is_biquad_order) {
+      return biquad(history, input);
+    }
+#endif
+
     S Y = 0;
     S xN0 = input;
     S yN0 = 0.0;
@@ -247,30 +225,31 @@ public:
   }
 
   template <typename S, util::range_check other_check>
-    requires(use_biquad_fallback)
-  S apply(history_base<S, O, other_check> &history,
-           const S &input) const noexcept {
-    return biquad(history, input);
-  }
-
-  template <typename S, util::range_check other_check>
     requires(is_biquad_order)
   S biquad(history_base<S, 2, other_check> &h, const S &x) const noexcept {
-    h.x_[1] = x_[0] * x + //
-              x_[1] * h.x_[0] + x_[2] * h.x_[1] + y_[1] * h.y_[0] +
-              y_[2] * h.y_[1];
-    h.pushYInX2(x);
-    return h.y_[0];
+    const auto y = x_[0] * x                            //
+                   + x_[1] * h.x_[0] + x_[2] * h.x_[1]  //
+                   + y_[1] * h.y_[0] + y_[2] * h.y_[1]; //
+    h.x_[1] = h.x_[0];
+    h.x_[0] = x;
+    h.y_[1] = h.y_[0];
+    h.y_[0] = y;
+
+    return y;
   }
 
   template <typename S, util::range_check other_check>
     requires(is_biquad_order)
   void biquad_in_place(history_base<S, 2, other_check> &h, const S &x,
                        S &y) const noexcept {
-    y = x_[0] * x + //
-        x_[1] * h.x_[0] + x_[2] * h.x_[1] + y_[1] * h.y_[0] + y_[2] * h.y_[1];
+    y = x_[0] * x                            //
+        + x_[1] * h.x_[0] + x_[2] * h.x_[1]  //
+        + y_[1] * h.y_[0] + y_[2] * h.y_[1]; //
 
-    h.push(x, y);
+    h.x_[1] = h.x_[0];
+    h.x_[0] = x;
+    h.y_[1] = h.y_[0];
+    h.y_[0] = y;
   }
 
   /**
@@ -290,9 +269,14 @@ public:
    * order long.
    */
   template <typename S>
-    requires(!use_biquad_fallback)
   void forward(const size_t count, const S *__restrict in,
                S *__restrict out) const noexcept {
+#ifndef IIR_BIQUAD_FALLBACK_DISABLE
+    if constexpr (is_biquad_order) {
+      forward_biquad(count, in, out);
+    }
+#endif
+
     const size_t end = count + O;
     for (size_t n = O; n < end; ++n) {
       S yN = x_[0] * in[n];
@@ -301,14 +285,6 @@ public:
       }
       out[n] = yN;
     }
-  }
-
-  // Fallback when using biquad.
-  template <typename S>
-    requires(use_biquad_fallback)
-  void forward(const size_t count, const S *__restrict in,
-               S *__restrict out) const noexcept {
-    forward_biquad(count, in, out);
   }
 
   /**
@@ -383,9 +359,12 @@ public:
    */
   template <typename S>
   void backward(const size_t count, const S *__restrict in,
-                S *__restrict out) const noexcept
-    requires(!use_biquad_fallback)
-  {
+                S *__restrict out) const noexcept {
+#ifndef IIR_BIQUAD_FALLBACK_DISABLE
+    if constexpr (is_biquad_order) {
+      backward_biquad(count, in, out);
+    }
+#endif
     for (size_t n = count - 1, i = 0; i < count; --n, ++i) {
       S yN = x_[0] * in[n];
       for (size_t j = 1; j <= O; j++) {
@@ -393,15 +372,6 @@ public:
       }
       out[n] = yN;
     }
-  }
-
-  // Fallback when using biquad.
-  template <typename S>
-  void backward(const size_t count, const S *__restrict in,
-                S *__restrict out) const noexcept
-    requires(use_biquad_fallback)
-  {
-    backward_biquad(count, in, out);
   }
 
   /**
@@ -459,7 +429,7 @@ public:
 };
 
 template <typename Coefficient, size_t O>
-using iir_filter = filter_base<Coefficient, O, util::range_check::UNCHECKED>;
+using iir_filter = iir_filter_base<Coefficient, O, util::range_check::UNCHECKED>;
 
 template <typename Sample, size_t O>
 using history = history_base<Sample, O, util::range_check::UNCHECKED>;

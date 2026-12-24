@@ -22,7 +22,6 @@
  * BiQuad implementation when the order is two.
  * That way, the generic order-two implementation is also tested
  */
-#define IIR_BIQUAD_FALLBACK_DISABLE
 
 #include "IirTestUtils.h"
 #include <array>

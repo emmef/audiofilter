@@ -31,7 +31,7 @@
 template <typename C, size_t order, audiofilter::util::range_check check>
 std::ostream &
 operator<<(std::ostream &out,
-           const audiofilter::iir::filter_base<C, order, check> &in) {
+           const audiofilter::iir::iir_filter_base<C, order, check> &in) {
 
   std::cout << std::setprecision(15);
   std::cout << "filter<" << typeid(C).name() << "," << order << ">"

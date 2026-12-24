@@ -20,8 +20,10 @@
  * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <audiofilter/frequency.h>
+#include <assert.h>
 #include <audiofilter/iir/coefficients.h>
+#include <cmath>
+#include <complex>
 
 namespace audiofilter::iir {
 
@@ -33,32 +35,32 @@ class butterworth {
   template <size_t order> struct band_stop_calculator;
 
 public:
-  template <size_t order>
-  static void low_pass(iir_filter<double, order> &filter, const double frequency,
-                       const double scale = 1.0) {
+  template <size_t order, util::range_check check>
+  static void low_pass(iir_filter_base<double, order, check> &filter,
+                       const double frequency, const double scale = 1.0) {
     set_coefficients_one_sided<order, low_pass_calculator<order>>(
         filter, frequency, scale);
   }
 
-  template <size_t order>
-  static void high_pass(iir_filter<double, order> &filter, const double frequency,
-                        const double scale = 1.0) {
+  template <size_t order, util::range_check check>
+  static void high_pass(iir_filter_base<double, order, check> &filter,
+                        const double frequency, const double scale = 1.0) {
     set_coefficients_one_sided<order, high_pass_calculator<order>>(
         filter, frequency, scale);
   }
 
-  template <size_t order>
+  template <size_t order, util::range_check check>
     requires(order % 2 == 0)
-  static void band_pass(iir_filter<double, order> &filter, const double fcl,
+  static void band_pass(iir_filter_base<double, order, check> &filter, const double fcl,
                         const double fch, const double scale = 1.0) {
     static constexpr size_t corner_order = order / 2;
     set_coefficients_band<corner_order, band_pass_calculator<corner_order>>(
         filter, fcl, fch, scale);
   }
 
-  template <size_t order>
+  template <size_t order, util::range_check check>
     requires(order % 2 == 0)
-  static void band_stop(iir_filter<double, order> &filter, const double fcl,
+  static void band_stop(iir_filter_base<double, order, check> &filter, const double fcl,
                         const double fch, const double scale = 1.0) {
     static constexpr size_t corner_order = order / 2;
     set_coefficients_band<corner_order, band_stop_calculator<corner_order>>(
@@ -78,15 +80,15 @@ public:
   }
 
 private:
-  template <size_t order, class sub_class>
-  static void set_coefficients_one_sided(iir_filter<double, order> &filter,
+  template <size_t order, class sub_class, util::range_check check>
+  static void set_coefficients_one_sided(iir_filter_base<double, order, check> &filter,
                                          const double frequency,
                                          const double scale = 1.0) {
     std::array<double, 2 * order> y{};
     sub_class::y_coefficients(frequency, y);
     std::array<int, order + 1> x{};
     sub_class::x_coefficients(x);
-    const double scaling = scale * sub_class::x_unity_scaling_factor(frequency);
+    const double scaling = scale * sub_class::x_unity_scaling_factor(frequency) / M_SQRT2;
     for (size_t i = 0; i <= order; ++i) {
       filter.set_x(i, scaling * x[i]);
     }
@@ -97,8 +99,8 @@ private:
     }
   }
 
-  template <size_t order, class sub_class>
-  static void set_coefficients_band(iir_filter<double, 2 * order> &filter,
+  template <size_t order, class sub_class, util::range_check check>
+  static void set_coefficients_band(iir_filter_base<double, 2 * order, check> &filter,
                                     const double fcl, double fch,
                                     double scale = 1.0) {
     static constexpr size_t order_2 = 2 * order;

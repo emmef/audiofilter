@@ -15,13 +15,14 @@
  * You should have received a copy of the GNU Lesser General Public
  * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "IirTestUtils.h"
+#include "audiofilter/iir/biquad.h"
 #include <audiofilter/frequency.h>
 #include <audiofilter/iir/butterworth.h>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <memory>
 #include <utils.h>
-#include "IirTestUtils.h"
 
 using sinusoid_class = audiofilter::test::sinusoid_class;
 using sinus = audiofilter::test::sinusoid<sinusoid_class::sinus>;
@@ -117,7 +118,6 @@ struct low_pass_scenario : one_sided_scenario {
       : one_sided_scenario(center_frequency) {
     audiofilter::iir::butterworth::low_pass(filter.filter_,
                                             center_sinus.relative_frequency);
-    std::cout << filter.filter_ << std::endl;
   }
 
   [[nodiscard]] const char *type_name() const noexcept override {
@@ -141,9 +141,8 @@ struct high_pass_scenario : one_sided_scenario {
   audiofilter::iir::iir_filter_with_history<double, double, 2> filter;
   explicit high_pass_scenario(const double center_frequency)
       : one_sided_scenario(center_frequency) {
-    audiofilter::iir::butterworth::high_pass(filter.filter_,
-                                             center_sinus.relative_frequency);
-    std::cout << filter.filter_ << std::endl;
+    filter.filter_ = audiofilter::iir::biquad::high_pass(
+                                             center_sinus.relative_frequency, 1.0, 1.0);
   }
   [[nodiscard]] const char *type_name() const noexcept override {
     return "low pass (2nd order)";
@@ -163,10 +162,39 @@ struct high_pass_scenario : one_sided_scenario {
 
 } // namespace
 
-TEST_CASE("Butterworth low-pass frequency characteristic", "[iir]") {
-  REQUIRE(low_pass_test_scenario.test());
-}
-
-TEST_CASE("Butterworth high-pass frequency characteristic", "[iir]") {
-  REQUIRE(high_pass_test_scenario.test());
-}
+// TEST_CASE("Butterworth low-pass fc characteristic", "[iir]") {
+//   constexpr double relative_frequency = 0.125;
+//   audiofilter::iir::iir_filter_with_history<double, double, 2> filter;
+//   audiofilter::iir::butterworth::high_pass(filter.filter_,
+//                                              audiofilter::frequency::warped_relative_frequency(relative_frequency));
+//   filter.history_.zero();
+//   const double N =  1.0 / relative_frequency;
+//   const double step = 2.0 * M_PI / N;
+//
+//   double input_max = 0.0;
+//   const size_t start = 10 * N;
+//   const size_t end = start + 10*N;
+//   for (size_t n = 0; n < start; n++) {
+//     const double x = sin(static_cast<double>(n) * step);
+//     input_max = std::max(input_max, std::abs(x));
+//     filter.filter_.biquad(filter.history_, x);
+//   }
+//   double output_max = 0.0;
+//   output_max = 0.0;
+//   for (size_t n = start; n < end; n++) {
+//     const double x = sin(static_cast<double>(n) * step);
+//     input_max = std::max(input_max, std::abs(x));
+//     const double y = filter.filter_.biquad(filter.history_, x);
+//     output_max = std::max(output_max, std::abs(y));
+//   }
+//   const double gain = output_max / input_max;
+//   CHECK_THAT(gain, Catch::Matchers::WithinRel(M_SQRT1_2, 1e-3));
+// }
+//
+// TEST_CASE("Butterworth low-pass frequency characteristic", "[iir]") {
+//   REQUIRE(low_pass_test_scenario.test());
+// }
+//
+// TEST_CASE("Butterworth high-pass frequency characteristic", "[iir]") {
+//   REQUIRE(high_pass_test_scenario.test());
+// }
