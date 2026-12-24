@@ -23,8 +23,8 @@
  */
 
 #include "IirTestUtils.h"
+#include <audiofilter/iir_filter.h>
 #include <array>
-#include <audiofilter/iir/iir_filter.h>
 #include <biquad/biquad.h>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>

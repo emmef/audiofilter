@@ -18,7 +18,7 @@
 
 #include "IirTestUtils.h"
 
-#include <audiofilter/iir/biquad.h>
+#include <../../include/audiofilter/biquad.h>
 #include <biquad/biquad.h>
 #include <catch2/catch_template_test_macros.hpp>
 #include <iostream>

@@ -40,10 +40,10 @@ install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.pc DESTINATION ${CMAKE_INSTALL
 
 # Define headers
 set(PROJECT_HEADERS
-        src/include/audiofilter/iir/biquad.h
-        src/include/audiofilter/iir/butterworth.h
-        src/include/audiofilter/iir/iir_filter.h
-        src/include/audiofilter/util/arrays.h
+        src/include/audiofilter/biquad.h
+        src/include/audiofilter/butterworth.h
+        src/include/audiofilter/iir_filter.h
+        src/include/audiofilter/arrays.h
         src/include/audiofilter/filter.h
         src/include/audiofilter/frequency.h
 )

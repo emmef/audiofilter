@@ -20,8 +20,8 @@
  * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <audiofilter/arrays.h>
 #include <audiofilter/filter.h>
-#include <audiofilter/util/arrays.h>
 #include <type_traits>
 
 namespace audiofilter {

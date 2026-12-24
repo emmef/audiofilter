@@ -24,8 +24,8 @@
 
 #include <algorithm>
 #include <audiofilter/frequency.h>
-#include <audiofilter/iir/iir_filter.h>
 #include <cmath>
+#include <audiofilter/iir_filter.h>
 
 namespace audiofilter {
 

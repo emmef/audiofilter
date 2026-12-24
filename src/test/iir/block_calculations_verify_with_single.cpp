@@ -24,8 +24,8 @@
  */
 
 #include "IirTestUtils.h"
+#include <../../include/audiofilter/iir_filter.h>
 #include <array>
-#include <audiofilter/iir/iir_filter.h>
 #include <catch2/benchmark/catch_benchmark.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>

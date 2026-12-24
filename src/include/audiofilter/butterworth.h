@@ -21,7 +21,7 @@
  */
 
 #include <assert.h>
-#include <audiofilter/iir/iir_filter.h>
+#include <audiofilter/iir_filter.h>
 #include <cmath>
 #include <complex>
 

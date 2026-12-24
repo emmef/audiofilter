@@ -16,7 +16,7 @@
  * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "IirTestUtils.h"
-#include <audiofilter/iir/iir_filter.h>
+#include <../../include/audiofilter/iir_filter.h>
 #include <catch2/catch_test_macros.hpp>
 #include <iostream>
 #include <utils.h>

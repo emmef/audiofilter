@@ -22,8 +22,8 @@
 
 #include "utils.h"
 
+#include <../../include/audiofilter/iir_filter.h>
 #include <atomic>
-#include <audiofilter/iir/iir_filter.h>
 #include <iomanip>
 #include <iostream>
 #include <random>

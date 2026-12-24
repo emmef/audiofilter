@@ -15,8 +15,8 @@
  * You should have received a copy of the GNU Lesser General Public
  * License along with AudioFilter. If not, see <https://www.gnu.org/licenses/>.
  */
-#include "audiofilter/iir/biquad.h"
-#include <audiofilter/iir/butterworth.h>
+#include "../../include/audiofilter/biquad.h"
+#include <audiofilter/butterworth.h>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <memory>
