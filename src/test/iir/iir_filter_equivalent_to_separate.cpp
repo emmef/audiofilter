@@ -26,10 +26,10 @@ typedef double coefficient;
 static constexpr size_t ORDER = 4;
 static constexpr size_t TEST_SAMPLES = 128;
 
-static audiofilter::iir::iir_filter_with_history<coefficient, sample, ORDER> iir_filter;
+static audiofilter::iir_filter_with_history<coefficient, sample, ORDER> iir_filter;
 
 TEST_CASE("", "[iir]") {
-  audiofilter::iir::history<sample, ORDER> history;
+  audiofilter::history<sample, ORDER> history;
   history.zero();
   iir_filter.history_.zero();
 

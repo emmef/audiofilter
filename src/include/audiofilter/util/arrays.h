@@ -38,7 +38,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace audiofilter::util {
+namespace audiofilter {
 
 #ifdef AUDIOFILTER_ARRAYS_FORCE_CHECK_ABORT_SET
 static constexpr bool force_check_abort = true;
@@ -239,6 +239,6 @@ struct checked_array {
   }
 };
 
-} // namespace audiofilter::util
+} // namespace audiofilter
 
 #endif // AUDIOFILTER_UTIL_M_ARRAYS_H

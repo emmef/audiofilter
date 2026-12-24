@@ -47,7 +47,7 @@ forward_is_same_as_single(const std::array<S, SAMPLES> &samples) {
   input.fill(0);
   block_output.fill(0);
   single_output.fill(0);
-  audiofilter::iir::history<S, ORDER> history(0);
+  audiofilter::history<S, ORDER> history(0);
   impl implementation;
   implementation.filter() =
       audiofilter::test::get_random_coefficients<C, ORDER>();
@@ -191,7 +191,7 @@ backward_is_same_as_single(const std::array<S, SAMPLES> &samples) {
   input.fill(0);
   block_output.fill(0);
   single_output.fill(0);
-  audiofilter::iir::history<S, ORDER> history(0);
+  audiofilter::history<S, ORDER> history(0);
   impl implementation;
   implementation.filter() =
       audiofilter::test::get_random_coefficients<C, ORDER>();

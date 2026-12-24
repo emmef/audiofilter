@@ -24,7 +24,7 @@
 #include <audiofilter/util/arrays.h>
 #include <type_traits>
 
-namespace audiofilter::iir {
+namespace audiofilter {
 
 /**
  * The maximum order for coefficient sets and filters.
@@ -48,25 +48,25 @@ struct range_check_names {
  * @tparam O the filter order.
  * @tparam check describes how invalid indexes are handled
  */
-template <typename Sample, size_t O, util::range_check check>
+template <typename Sample, size_t O, range_check check>
   requires(O < MAX_ORDER && std::is_floating_point_v<Sample>)
 class history_base {
 
 public:
-  util::checked_array<Sample, O, util::index_base::ZERO, check, range_check_names::history_x> x_;
-  util::checked_array<Sample, O, util::index_base::ZERO, check, range_check_names::history_y> y_;
+  checked_array<Sample, O, index_base::ZERO, check, range_check_names::history_x> x_;
+  checked_array<Sample, O, index_base::ZERO, check, range_check_names::history_y> y_;
 
   history_base() noexcept = default;
 
   explicit history_base(const Sample &fill_value) noexcept
       : x_(fill_value), y_(fill_value) {}
 
-  template <typename T, util::range_check other_check>
+  template <typename T, range_check other_check>
     requires(std::is_assignable_v<Sample, T>)
   explicit history_base(const history_base<T, O, other_check> &source) noexcept
       : x_(source.x_), y_(source.y_) {}
 
-  template <typename T, util::range_check other_check>
+  template <typename T, range_check other_check>
     requires(std::is_trivially_assignable_v<Sample, T>)
   history_base &
   operator=(const history_base<T, O, other_check> &source) noexcept {
@@ -81,20 +81,20 @@ public:
   }
 
   void set_X(const size_t index,
-             const Sample &value) noexcept(check != util::range_check::THROW) {
+             const Sample &value) noexcept(check != range_check::THROW) {
     x_.set(index, value);
   }
 
   void set_Y(const size_t index,
-             const Sample &value) noexcept(check != util::range_check::THROW) {
+             const Sample &value) noexcept(check != range_check::THROW) {
     y_.set(index, value);
   }
 
-  Sample get_X(const size_t index) noexcept(check != util::range_check::THROW) {
+  Sample get_X(const size_t index) noexcept(check != range_check::THROW) {
     return x_.get(index);
   }
 
-  Sample get_Y(const size_t index) noexcept(check != util::range_check::THROW) {
+  Sample get_Y(const size_t index) noexcept(check != range_check::THROW) {
     return y_.get(index);
   }
 };
@@ -115,15 +115,15 @@ public:
  * @tparam O the filter order.
  * @tparam check describes how invalid indexes are handled
  */
-template <typename Coefficient, size_t O, util::range_check check>
+template <typename Coefficient, size_t O, range_check check>
   requires(O < MAX_ORDER && std::is_floating_point_v<Coefficient>)
 class iir_filter_base {
 
 protected:
-  util::checked_array<Coefficient, O + 1, util::index_base::ZERO, check,
+  checked_array<Coefficient, O + 1, index_base::ZERO, check,
                       range_check_names::coefficients_x>
       x_;
-  util::checked_array<Coefficient, O, util::index_base::ONE, check,
+  checked_array<Coefficient, O, index_base::ONE, check,
                       range_check_names::coefficients_y>
       y_;
 
@@ -142,11 +142,11 @@ public:
   explicit iir_filter_base(const Coefficient &filled_with)
       : x_(filled_with), y_(filled_with) {}
 
-  template <typename T, util::range_check other_check>
+  template <typename T, range_check other_check>
   explicit iir_filter_base(const iir_filter_base<T, O, other_check> &source) noexcept
       : x_(source.get_x_data()), y_(source.get_y_data()) {}
 
-  template <typename T, util::range_check other_check>
+  template <typename T, range_check other_check>
   iir_filter_base &
   operator=(const iir_filter_base<T, O, other_check> &source) noexcept {
     x_ = source.get_x_data();
@@ -161,23 +161,23 @@ public:
 
   template <typename T>
   void set_x(const size_t index,
-             const T &value) noexcept(check != util::range_check::THROW) {
+             const T &value) noexcept(check != range_check::THROW) {
     x_.set(index, static_cast<Coefficient>(value));
   }
 
   template <typename T>
   void set_y(const size_t index,
-             const T &value) noexcept(check != util::range_check::THROW) {
+             const T &value) noexcept(check != range_check::THROW) {
     y_.set(index, static_cast<Coefficient>(value));
   }
 
   [[nodiscard]] Coefficient get_x(const size_t index) const
-      noexcept(check != util::range_check::THROW) {
+      noexcept(check != range_check::THROW) {
     return x_.get(index);
   }
 
   [[nodiscard]] Coefficient get_y(const size_t index) const
-      noexcept(check != util::range_check::THROW) {
+      noexcept(check != range_check::THROW) {
     return y_.get(index);
   }
 
@@ -195,7 +195,7 @@ public:
    * @param input The input to filter.
    * @return The filtered value.
    */
-  template <typename S, util::range_check other_check>
+  template <typename S, range_check other_check>
   S apply(history_base<S, O, other_check> &history,
           const S &input) const noexcept {
 #ifndef IIR_BIQUAD_FALLBACK_DISABLE
@@ -224,7 +224,7 @@ public:
     return yN0;
   }
 
-  template <typename S, util::range_check other_check>
+  template <typename S, range_check other_check>
     requires(is_biquad_order)
   S biquad(history_base<S, 2, other_check> &h, const S &x) const noexcept {
     const auto y = x_[0] * x                            //
@@ -238,7 +238,7 @@ public:
     return y;
   }
 
-  template <typename S, util::range_check other_check>
+  template <typename S, range_check other_check>
     requires(is_biquad_order)
   void biquad_in_place(history_base<S, 2, other_check> &h, const S &x,
                        S &y) const noexcept {
@@ -429,10 +429,10 @@ public:
 };
 
 template <typename Coefficient, size_t O>
-using iir_filter = iir_filter_base<Coefficient, O, util::range_check::UNCHECKED>;
+using iir_filter = iir_filter_base<Coefficient, O, range_check::UNCHECKED>;
 
 template <typename Sample, size_t O>
-using history = history_base<Sample, O, util::range_check::UNCHECKED>;
+using history = history_base<Sample, O, range_check::UNCHECKED>;
 
 template <typename Coefficient, typename Sample, size_t O>
 struct iir_filter_with_history : filter_single<Sample> {
@@ -444,6 +444,6 @@ struct iir_filter_with_history : filter_single<Sample> {
   }
 };
 
-} // namespace audiofilter::iir
+} // namespace audiofilter
 
 #endif // AUDIOFILTER_IIR_M_IIR_FILTER_H

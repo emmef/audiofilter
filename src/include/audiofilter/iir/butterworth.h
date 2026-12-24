@@ -25,14 +25,14 @@
 #include <cmath>
 #include <complex>
 
-namespace audiofilter::iir {
+namespace audiofilter {
 
 class butterworth {
   template <size_t order> struct low_pass_calculator;
   template <size_t order> struct high_pass_calculator;
 
 public:
-  template <size_t order, util::range_check check>
+  template <size_t order, range_check check>
   static void low_pass(iir_filter_base<double, order, check> &filter,
                        const double frequency, const double scale = 1.0) {
     auto ccof = low_pass_fir_coefficients<order>();
@@ -49,7 +49,7 @@ public:
     }
   }
 
-  template <size_t order, util::range_check check>
+  template <size_t order, range_check check>
   static void high_pass(iir_filter_base<double, order, check> &filter,
                         const double frequency, const double scale = 1.0) {
     auto ccof = high_pass_fir_coefficients<order>();
@@ -221,6 +221,6 @@ private:
     return sf;
   }
 };
-} // namespace audiofilter::iir
+} // namespace audiofilter
 
 #endif // AUDIOFILTER_IIR_M_BUTTERWORTH_H

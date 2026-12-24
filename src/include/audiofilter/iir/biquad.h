@@ -27,7 +27,7 @@
 #include <audiofilter/iir/iir_filter.h>
 #include <cmath>
 
-namespace audiofilter::iir {
+namespace audiofilter {
 
 struct biquad {
   static constexpr double SLOPE_MIN = 0.0001;
@@ -35,7 +35,7 @@ struct biquad {
   static constexpr double BANDWIDTH_MIN = 0.0001;
   static constexpr double BANDWIDTH_MAX = 4.0;
 
-  template <typename Coefficient, util::range_check check>
+  template <typename Coefficient, range_check check>
   static iir_filter_base<Coefficient, 2, check> &
   parametric(iir_filter_base<Coefficient, 2, check> &filter,
              const double relative_frequency, const double gain,
@@ -59,7 +59,7 @@ struct biquad {
     return filter;
   }
 
-  template <typename Coefficient, util::range_check check>
+  template <typename Coefficient, range_check check>
   static iir_filter_base<Coefficient, 2, check> &
   low_shelve(iir_filter_base<Coefficient, 2, check> &filter,
              const double relative_frequency, const double gain,
@@ -85,7 +85,7 @@ struct biquad {
     return filter;
   }
 
-  template <typename Coefficient, util::range_check check>
+  template <typename Coefficient, range_check check>
   static iir_filter_base<Coefficient, 2, check> &
   high_shelve(iir_filter_base<Coefficient, 2, check> &filter,
               const double relative_frequency, const double gain,
@@ -110,7 +110,7 @@ struct biquad {
     return filter;
   }
 
-  template <typename Coefficient, util::range_check check>
+  template <typename Coefficient, range_check check>
   static iir_filter_base<Coefficient, 2, check> &
   low_pass(iir_filter_base<Coefficient, 2, check> &filter,
            const double relative_frequency, const double bandwidth) {
@@ -130,7 +130,7 @@ struct biquad {
     return filter;
   }
 
-  template <typename Coefficient, util::range_check check>
+  template <typename Coefficient, range_check check>
   static iir_filter_base<Coefficient, 2, check> &
   high_pass(iir_filter_base<Coefficient, 2, check> &filter,
             const double relative_frequency, const double bandwidth) {
@@ -150,7 +150,7 @@ struct biquad {
     return filter;
   }
 
-  template <typename Coefficient, util::range_check check>
+  template <typename Coefficient, range_check check>
   static iir_filter_base<Coefficient, 2, check> &
   band_pass(iir_filter_base<Coefficient, 2, check> &filter,
             const double relative_frequency, const double bandwidth) {
@@ -191,6 +191,6 @@ struct biquad {
   }
 };
 
-} // namespace audiofilter::iir
+} // namespace audiofilter
 
 #endif // AUDIOFILTER_IIR_M_BIQUAD_H

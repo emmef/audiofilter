@@ -24,9 +24,9 @@
 #include <iostream>
 #include <utils.h>
 
-typedef audiofilter::iir::iir_filter<bq_t, 2> filter;
+typedef audiofilter::iir_filter<bq_t, 2> filter;
 typedef biquad reference;
-typedef audiofilter::iir::biquad biquad_calculator;
+typedef audiofilter::biquad biquad_calculator;
 
 static constexpr float EPSILON = 5e-7;
 

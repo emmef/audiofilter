@@ -28,10 +28,10 @@
 #include <iostream>
 #include <random>
 
-template <typename C, size_t order, audiofilter::util::range_check check>
+template <typename C, size_t order, audiofilter::range_check check>
 std::ostream &
 operator<<(std::ostream &out,
-           const audiofilter::iir::iir_filter_base<C, order, check> &in) {
+           const audiofilter::iir_filter_base<C, order, check> &in) {
 
   std::cout << std::setprecision(15);
   std::cout << "filter<" << typeid(C).name() << "," << order << ">"
@@ -48,19 +48,19 @@ operator<<(std::ostream &out,
 namespace audiofilter::test {
 
 template <typename C, typename S, unsigned O> class invoke_coefficients {
-  iir::iir_filter<C, O> filter_;
+  iir_filter<C, O> filter_;
 
 protected:
 
-  S filter_single(iir::history<S, O> &h, const S &in) const {
+  S filter_single(history<S, O> &h, const S &in) const {
     return filter_.apply(h, in);
   }
 
-  S single_biquad(iir::history<S, O> &h, const S &in) const {
+  S single_biquad(history<S, O> &h, const S &in) const {
     return filter_.biquad(h, in);
   }
 
-  S single_biquad_set(iir::history<S, O> &h, const S &in) const
+  S single_biquad_set(history<S, O> &h, const S &in) const
     requires(O == 2)
   {
     S y;
@@ -95,9 +95,9 @@ protected:
 public:
   invoke_coefficients() : filter_(0) {}
 
-  iir::iir_filter<C, O> &filter() { return filter_; }
+  iir_filter<C, O> &filter() { return filter_; }
 
-  virtual S single(iir::history<S, O> &h, const S &in) const {
+  virtual S single(history<S, O> &h, const S &in) const {
     return filter_single(h, in);
   }
 
@@ -108,7 +108,7 @@ public:
 
   void forward_next(size_t count, const S *__restrict in,
                     S *__restrict out) const {
-    iir::iir_filter<C, O>::forward_next(count, in, out);
+    iir_filter<C, O>::forward_next(count, in, out);
   }
 
   virtual void backward(const size_t count, const S *__restrict in,
@@ -118,7 +118,7 @@ public:
 
   void backward_next(size_t count, const S *__restrict in,
                      S *__restrict out) const {
-    iir::iir_filter<C, O>::backward_next(count, in, out);
+    iir_filter<C, O>::backward_next(count, in, out);
   }
 
   [[nodiscard]] virtual const char *name() const {
@@ -131,7 +131,7 @@ public:
 template <typename C, typename S>
 class invoke_coefficients_biquad : public invoke_coefficients<C, S, 2> {
 public:
-  S single(iir::history<S, 2> &h, const S &in) const override {
+  S single(history<S, 2> &h, const S &in) const override {
     return invoke_coefficients<C, S, 2>::single_biquad(h, in);
   }
 
@@ -154,7 +154,7 @@ template <typename C, typename S>
 class invoke_coefficients_biquad_in_place
     : public invoke_coefficients_biquad<C, S> {
 public:
-  S single(iir::history<S, 2> &h, const S &in) const override {
+  S single(history<S, 2> &h, const S &in) const override {
     return invoke_coefficients<C, S, 2>::single_biquad_set(h, in);
   }
 
@@ -164,9 +164,9 @@ public:
 };
 
 template <typename Coeff, unsigned O>
-const iir::iir_filter<Coeff, O> &get_random_coefficients() {
+const iir_filter<Coeff, O> &get_random_coefficients() {
   static std::atomic_flag flag = ATOMIC_FLAG_INIT;
-  static iir::iir_filter<Coeff, O> filter_;
+  static iir_filter<Coeff, O> filter_;
 
   if (!flag.test_and_set()) {
     std::array<Coeff, O * 2 + 1> generated = {0};

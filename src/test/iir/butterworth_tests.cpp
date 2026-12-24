@@ -49,27 +49,27 @@ static const char *filter_type_name(const filter_type type) {
 }
 
 template <size_t order>
-static void configure(audiofilter::iir::iir_filter<double, order> &filter,
+static void configure(audiofilter::iir_filter<double, order> &filter,
                       filter_type type) {
   switch (type) {
   case filter_type::BW_HP:
-    audiofilter::iir::butterworth::high_pass(filter,
+    audiofilter::butterworth::high_pass(filter,
                                              default_relative_frequency);
     break;
   case filter_type::BW_LP:
-    audiofilter::iir::butterworth::low_pass(filter, default_relative_frequency);
+    audiofilter::butterworth::low_pass(filter, default_relative_frequency);
     break;
   }
   if constexpr (order == 2) {
-    const double bandwidth = audiofilter::iir::biquad::butterworth_bandwidth(
+    const double bandwidth = audiofilter::biquad::butterworth_bandwidth(
         audiofilter::relative_frequency::of(default_center_frequency, sample_rate));
     switch (type) {
     case filter_type::BQ_HP: {
-      audiofilter::iir::biquad::high_pass(filter,
+      audiofilter::biquad::high_pass(filter,
           audiofilter::relative_frequency::of(default_center_frequency, sample_rate), bandwidth);
     } break;
     case filter_type::BQ_LP: {
-      audiofilter::iir::biquad::low_pass(filter,
+      audiofilter::biquad::low_pass(filter,
           audiofilter::relative_frequency::of(default_center_frequency, sample_rate), bandwidth);
     } break;
     }
@@ -77,7 +77,7 @@ static void configure(audiofilter::iir::iir_filter<double, order> &filter,
 }
 
 template <size_t order> static bool filter_measure(const filter_type type) {
-  audiofilter::iir::iir_filter_with_history<double, double, order> filter;
+  audiofilter::iir_filter_with_history<double, double, order> filter;
   configure<order>(filter.filter_, type);
   bool success = true;
   for (int z = -6; z <= 6; ++z) {
@@ -103,9 +103,9 @@ template <size_t order> static bool filter_measure(const filter_type type) {
     const double f_fc = frequency / default_relative_frequency;
     const double expected_gain =
         (type == filter_type::BQ_HP || type == filter_type::BW_HP)
-            ? audiofilter::iir::butterworth::relative_high_pass_gain(order,
+            ? audiofilter::butterworth::relative_high_pass_gain(order,
                                                                      f_fc)
-            : audiofilter::iir::butterworth::relative_low_pass_gain(order,
+            : audiofilter::butterworth::relative_low_pass_gain(order,
                                                                     f_fc);
     measurement source_amplitude =
         source.measured_amplitude<>() * expected_gain;
@@ -130,8 +130,8 @@ template <size_t order> static bool filter_measure(const filter_type type) {
 
 TEST_CASE("Butterworth low-pass fc characteristic", "[iir]") {
   constexpr double relative_frequency = 0.125;
-  audiofilter::iir::iir_filter_with_history<double, double, 2> filter;
-  audiofilter::iir::butterworth::high_pass(filter.filter_, relative_frequency);
+  audiofilter::iir_filter_with_history<double, double, 2> filter;
+  audiofilter::butterworth::high_pass(filter.filter_, relative_frequency);
   filter.history_.zero();
   const double N = 1.0 / relative_frequency;
   const double step = 2.0 * M_PI / N;
