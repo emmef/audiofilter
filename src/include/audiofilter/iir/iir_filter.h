@@ -53,8 +53,8 @@ template <typename Sample, size_t O, util::range_check check>
 class history_base {
 
 public:
-  util::checked_array<Sample, O, false, check, range_check_names::history_x> x_;
-  util::checked_array<Sample, O, false, check, range_check_names::history_y> y_;
+  util::checked_array<Sample, O, util::index_base::ZERO, check, range_check_names::history_x> x_;
+  util::checked_array<Sample, O, util::index_base::ZERO, check, range_check_names::history_y> y_;
 
   history_base() noexcept = default;
 
@@ -120,10 +120,10 @@ template <typename Coefficient, size_t O, util::range_check check>
 class iir_filter_base {
 
 protected:
-  util::checked_array<Coefficient, O + 1, false, check,
+  util::checked_array<Coefficient, O + 1, util::index_base::ZERO, check,
                       range_check_names::coefficients_x>
       x_;
-  util::checked_array<Coefficient, O, true, check,
+  util::checked_array<Coefficient, O, util::index_base::ONE, check,
                       range_check_names::coefficients_y>
       y_;
 
