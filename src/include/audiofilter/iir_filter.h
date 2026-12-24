@@ -1,7 +1,7 @@
-#ifndef AUDIOFILTER_IIR_M_IIR_FILTER_H
-#define AUDIOFILTER_IIR_M_IIR_FILTER_H
+#ifndef AUDIOFILTER_M_IIR_FILTER_H
+#define AUDIOFILTER_M_IIR_FILTER_H
 /*
- * audiofilter/iir/iir_filter.h
+ * audiofilter/iir_filter.h
  *
  * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
  * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
@@ -446,4 +446,4 @@ struct iir_filter_with_history : filter_single<Sample> {
 
 } // namespace audiofilter
 
-#endif // AUDIOFILTER_IIR_M_IIR_FILTER_H
+#endif // AUDIOFILTER_M_IIR_FILTER_H

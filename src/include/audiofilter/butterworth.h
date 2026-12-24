@@ -1,7 +1,7 @@
-#ifndef AUDIOFILTER_IIR_M_BUTTERWORTH_H
-#define AUDIOFILTER_IIR_M_BUTTERWORTH_H
+#ifndef AUDIOFILTER_M_BUTTERWORTH_H
+#define AUDIOFILTER_M_BUTTERWORTH_H
 /*
- * audiofilter/iir/butterworth.h
+ * audiofilter/butterworth.h
  *
  * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
  * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
@@ -223,4 +223,4 @@ private:
 };
 } // namespace audiofilter
 
-#endif // AUDIOFILTER_IIR_M_BUTTERWORTH_H
+#endif // AUDIOFILTER_M_BUTTERWORTH_H

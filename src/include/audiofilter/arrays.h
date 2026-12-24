@@ -1,7 +1,7 @@
-#ifndef AUDIOFILTER_UTIL_M_ARRAYS_H
-#define AUDIOFILTER_UTIL_M_ARRAYS_H
+#ifndef AUDIOFILTER_M_ARRAYS_H
+#define AUDIOFILTER_M_ARRAYS_H
 /*
- * audiofilter/util/arrays.h
+ * audiofilter/arrays.h
  *
  * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
  * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
@@ -241,4 +241,4 @@ struct checked_array {
 
 } // namespace audiofilter
 
-#endif // AUDIOFILTER_UTIL_M_ARRAYS_H
+#endif // AUDIOFILTER_M_ARRAYS_H

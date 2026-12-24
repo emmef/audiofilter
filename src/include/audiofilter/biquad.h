@@ -1,7 +1,7 @@
-#ifndef AUDIOFILTER_IIR_M_BIQUAD_H
-#define AUDIOFILTER_IIR_M_BIQUAD_H
+#ifndef AUDIOFILTER_M_BIQUAD_H
+#define AUDIOFILTER_M_BIQUAD_H
 /*
- * audiofilter/iir/biquad.h
+ * audiofilter/biquad.h
  *
  * This file is part of AudioFilter (https://github.com/emmef/audiofilter).
  * Copyright (C) 2026 Michel Fleur <audiofilter@emmef.org>
@@ -193,4 +193,4 @@ struct biquad {
 
 } // namespace audiofilter
 
-#endif // AUDIOFILTER_IIR_M_BIQUAD_H
+#endif // AUDIOFILTER_M_BIQUAD_H
