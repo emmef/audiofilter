@@ -46,6 +46,7 @@ set(PROJECT_HEADERS
         src/include/audiofilter/arrays.h
         src/include/audiofilter/filter.h
         src/include/audiofilter/frequency.h
+        src/include/audiofilter/integration.h
 )
 
 # Test target
