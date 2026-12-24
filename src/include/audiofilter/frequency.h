@@ -25,61 +25,56 @@
 
 namespace audiofilter {
 
-struct frequency {
-  static constexpr double FREQUENCY_MIN = 1e-12;
-  static constexpr double FREQUENCY_MAX = 1e12;
-  static constexpr double FREQUENCY_MAX_RATIO = 1e5;
+struct sample_rate {
+  static constexpr double MAX =
+      1e-3 * static_cast<double>(std::numeric_limits<size_t>::max());
+  static constexpr double MIN = 1.0 / MAX;
 
-  struct unsafe {
-    static double angular_frequency(const double relative_frequency) {
-      return M_PI * 2.0 * relative_frequency;
-    }
+  static constexpr double clamp(const double rate) {
+    return std::clamp(rate, MIN, MAX);
+  }
+};
 
-    static double clamped_frequency(const double frequency,
-                                    const double sample_frequency) noexcept {
-      return std::clamp(std::fabs(frequency),
-                        sample_frequency / FREQUENCY_MAX_RATIO,
-                        sample_frequency / 2.0);
-    }
-  };
+struct relative_frequency {
+  static constexpr double MAX_RATIO = 1e8;
+  static constexpr double MIN = 1.0 / MAX_RATIO;
+  static constexpr double MAX = 0.5;
 
-  static double
-  clamped_sample_frequency(const double sample_frequency) noexcept {
-    return std::clamp(std::fabs(sample_frequency), FREQUENCY_MIN,
-                      FREQUENCY_MAX);
+  static constexpr double clamp(const double relative) {
+    return std::clamp(relative, MIN, MAX);
   }
 
-  static double clamped_frequency(const double frequency,
-                                  const double sample_frequency) noexcept {
-    return unsafe::clamped_frequency(
-        frequency, clamped_sample_frequency(sample_frequency));
+  static constexpr double of(const double frequency, const double rate) {
+    return std::clamp(frequency / sample_rate::clamp(rate), MIN, MAX);
   }
 
-  static double clamped_relative_frequency(const double relative_frequency) {
-    return std::clamp(std::fabs(relative_frequency), 1.0 / FREQUENCY_MAX_RATIO,
-                      0.5);
+  static double of_analogue(const double analogue_relative) {
+    return atan(M_PI * std::max(analogue_relative, MIN)) / M_PI;
   }
 
-  static double relative_frequency(const double frequency,
-                                   const double sample_frequency) {
-    const double fs = clamped_sample_frequency(sample_frequency);
-    return unsafe::clamped_frequency(frequency, fs) / fs;
+  static constexpr double of_analogue(const double frequency, const double rate) {
+    return atan(M_PI * std::max(frequency / sample_rate::clamp(rate), MIN)) / M_PI;
+  }
+};
+
+struct angular_speed {
+
+  static constexpr double clamp(const double relative) {
+    return 2.0 * M_PI * relative_frequency::clamp(relative);
   }
 
-  static double angular_frequency(const double frequency,
-                                  const double sample_frequency) noexcept {
-    return unsafe::angular_frequency(
-        relative_frequency(frequency, sample_frequency));
+  static constexpr double of(const double frequency, const double rate) {
+    return 2.0 * M_PI * relative_frequency::of(frequency, rate);
   }
 
-  static double angular_from_relative(const double relative_frequency) noexcept {
-    return unsafe::angular_frequency(
-        clamped_relative_frequency(relative_frequency));
+  static double of_analogue(const double analogue_relative) {
+    return 2.0 * M_PI * relative_frequency::of_analogue(analogue_relative);
   }
 
-  static double warped_relative_frequency(const double relative_analogue_frequency) noexcept {
-    return atan(M_PI * relative_analogue_frequency) / M_PI;
+  static constexpr double of_analogue(const double frequency, const double rate) {
+    return 2.0 * M_PI *  relative_frequency::of_analogue(frequency, rate);
   }
+
 };
 
 } // namespace audiofilter

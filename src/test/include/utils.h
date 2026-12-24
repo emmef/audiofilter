@@ -64,7 +64,8 @@ struct measurement {
       : measurement(value, value - absolute_error, value + absolute_error) {}
 
   static measurement relative(const double value, const double relative_error) {
-    return {value, value * (1.0 - relative_error), value * (1.0 + relative_error)};
+    return {value, value * (1.0 - relative_error),
+            value * (1.0 + relative_error)};
   }
 
   [[nodiscard]] bool matches(const measurement &other) const noexcept {
@@ -118,10 +119,9 @@ template <sinusoid_class C = sinusoid_class::sinus> struct sinusoid {
 
   sinusoid(const size_t sample_rate_, const double relative_frequency_)
       : sample_rate(validated_rate(sample_rate_)),
-        relative_frequency(frequency::clamped_relative_frequency(
-            relative_frequency_)),
+        relative_frequency(relative_frequency::clamp(relative_frequency_)),
         period_samples(1.0 / relative_frequency),
-        time_step(M_PI * 2.0 / period_samples),
+        time_step(M_PI * 2.0 * relative_frequency),
         relative_error(get_relative_error(period_samples)),
         frequency(relative_frequency * static_cast<double>(sample_rate)) {}
 

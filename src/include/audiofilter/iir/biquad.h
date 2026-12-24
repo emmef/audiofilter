@@ -23,8 +23,8 @@
 #include "biquad/biquad.h"
 
 #include <algorithm>
-#include <audiofilter/iir/coefficients.h>
 #include <audiofilter/frequency.h>
+#include <audiofilter/iir/coefficients.h>
 #include <cmath>
 
 namespace audiofilter::iir {
@@ -37,10 +37,10 @@ struct biquad {
   static constexpr double BANDWIDTH_MAX = 4.0;
 
   static iir_filter<double, 2> parametric(const double fc, const double gain,
-                                            const double bandwidth,
-                                            const double sample_frequency) {
+                                          const double bandwidth,
+                                          const double sample_frequency) {
 
-    const double angular = frequency::angular_frequency(fc, sample_frequency);
+    const double angular = angular_speed::of(fc, sample_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double J = pow(10.0, gain * 0.025);
@@ -60,9 +60,9 @@ struct biquad {
   }
 
   static iir_filter<double, 2> low_shelve(const double fc, const double gain,
-                                            const double slope,
-                                            const double sample_frequency) {
-    const double angular = frequency::angular_frequency(fc, sample_frequency);
+                                          const double slope,
+                                          const double sample_frequency) {
+    const double angular = angular_speed::of(fc, sample_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
@@ -85,9 +85,9 @@ struct biquad {
   }
 
   static iir_filter<double, 2> high_shelve(const double fc, const double gain,
-                                             const double slope,
-                                             const double sample_frequency) {
-    const double angular = frequency::angular_frequency(fc, sample_frequency);
+                                           const double slope,
+                                           const double sample_frequency) {
+    const double angular = angular_speed::of(fc, sample_frequency);
     const double cw = cos(angular);
     const double sw = sin(angular);
     const double A = pow(10.0, gain * 0.025);
@@ -108,16 +108,13 @@ struct biquad {
     return f;
   }
 
-  static iir_filter<double, 2> low_pass(const double fc,
-                                          const double bandwidth,
-                                          const double sample_frequency) {
-    const double angular = frequency::angular_frequency(fc, sample_frequency);
-    const double sn = sin(angular);
-    const double cs = cos(angular);
-    const double alpha =
-        sn *
-        sinh(M_LN2 / 2.0 * std::clamp(bandwidth, BANDWIDTH_MIN, BANDWIDTH_MAX) *
-             angular / sn);
+  static iir_filter<double, 2> low_pass(const double fc, const double bandwidth,
+                                        const double sample_frequency) {
+    const double bw = std::clamp(bandwidth, BANDWIDTH_MIN, BANDWIDTH_MAX);
+    const double omega = angular_speed::of(fc, sample_frequency);
+    const double sn = sin(omega);
+    const double cs = cos(omega);
+    const double alpha = sn * sinh(M_LN2 / 2.0 * bw * omega / sn);
 
     const double a0r = 1.0 / (1.0 + alpha);
 
@@ -131,15 +128,13 @@ struct biquad {
   }
 
   static iir_filter<double, 2> high_pass(const double fc,
-                                           const double bandwidth,
-                                           const double sample_frequency) {
-    const double angular = frequency::angular_frequency(fc, sample_frequency);
-    const double sn = sin(angular);
-    const double cs = cos(angular);
-    const double alpha =
-        sn *
-        sinh(M_LN2 / 2.0 * std::clamp(bandwidth, BANDWIDTH_MIN, BANDWIDTH_MAX) *
-             angular / sn);
+                                         const double bandwidth,
+                                         const double sample_frequency) {
+    const double bw = std::clamp(bandwidth, BANDWIDTH_MIN, BANDWIDTH_MAX);
+    const double omega = angular_speed::of(fc, sample_frequency);
+    const double sn = sin(omega);
+    const double cs = cos(omega);
+    const double alpha = sn * sinh(M_LN2 / 2.0 * bw * omega / sn);
 
     const double a0r = 1.0 / (1.0 + alpha);
 
@@ -153,9 +148,9 @@ struct biquad {
   }
 
   static iir_filter<double, 2> band_pass(const double fc,
-                                           const double bandwidth,
-                                           const double sample_frequency) {
-    const double angular = frequency::angular_frequency(fc, sample_frequency);
+                                         const double bandwidth,
+                                         const double sample_frequency) {
+    const double angular = angular_speed::of(fc, sample_frequency);
     const double sn = sin(angular);
     const double cs = cos(angular);
     const double alpha =
@@ -186,7 +181,7 @@ struct biquad {
     static constexpr double fudgeFrequencyFactor = 0.311971724033356;
     static constexpr double fudgeLowCorrection = 1.209553281779139;
 
-    const double angular = frequency::angular_frequency(frequency, sample_rate);
+    const double angular = angular_speed::of(frequency, sample_rate);
 
     const double c = angular / (2.0 * M_PI);
     const double x = fudgeFrequencyFactor / c;
