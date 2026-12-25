@@ -66,6 +66,7 @@ set(TEST_ALL ${PROJECT_HEADERS}
         src/test/iir/butterworth_tests.cpp
         src/test/iir/iir_filter_equivalent_to_separate.cpp
         src/test/include/utils.h
+        src/test/integrator_test.cpp
 )
 
 if (Catch2_FOUND)

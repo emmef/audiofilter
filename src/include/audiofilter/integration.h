@@ -33,37 +33,44 @@ struct integration {
    * counts that will lead to history multipliers very close to one.
    */
 #ifndef AUDIOFILTER_INTEGRATION_COUNT_ACCURACY_OVERRIDE
-  static constexpr double accuracy_minimum = 10;
+  static constexpr long double accuracy_minimum = 10;
 #else
-  static constexpr double accuracy_minimum = std::clamp(
+  static constexpr long double accuracy_minimum = std::clamp(
       static_cast<size_t>(AUDIOFILTER_INTEGRATION_COUNT_ACCURACY_OVERRIDE), 2lz,
       10000zl);
 #endif
 
-  template <typename SampleCount> static SampleCount minimum_samples() {
-    static const SampleCount min =
-        -1.0 /
-        log(std::numeric_limits<SampleCount>::epsilon() * accuracy_minimum);
+  template <typename SampleCount> static long double minimum_samples() {
+    static const auto min =
+        static_cast<long double>(-1.0) /
+        log(static_cast<long double>(
+                std::numeric_limits<SampleCount>::epsilon()) *
+            accuracy_minimum);
     return min;
   }
 
-  template <typename SampleCount> static SampleCount maximum_samples() {
-    static const SampleCount max =
-        -1.0 / log(1.0 - std::numeric_limits<SampleCount>::epsilon() *
-                             accuracy_minimum);
+  template <typename SampleCount> static long double maximum_samples() {
+    static const auto max =
+        static_cast<long double>(-1.0) /
+        log(static_cast<long double>(-1.0) -
+            static_cast<long double>(
+                std::numeric_limits<SampleCount>::epsilon()) *
+                accuracy_minimum);
     return max;
   }
 
   template <typename SampleCount>
-  static double history_multiplier(const SampleCount count) {
-    const SampleCount absolute = std::abs(count);
+  static long double history_multiplier(const SampleCount count) {
+    const auto absolute = std::abs(static_cast<long double>(count));
     return absolute < minimum_samples<SampleCount>()
-               ? 0.0
-               : exp(-1.0 / std::min(absolute, maximum_samples<SampleCount>()));
+               ? static_cast<long double>(0.0)
+               : exp(static_cast<long double>(-1.0) /
+                     std::min(absolute, maximum_samples<SampleCount>()));
   }
 
-  static double get_other_multiplier(const double this_multiplier) {
-    return 1.0 - this_multiplier;
+  template <typename Coefficient>
+  static Coefficient get_other_multiplier(const Coefficient this_multiplier) {
+    return static_cast<Coefficient>(1.0) - this_multiplier;
   }
 
   template <typename Coefficient, typename Sample>
@@ -162,17 +169,31 @@ public:
 
   template <typename C>
   integrator &operator=(const integrator<C> &source) noexcept
-    requires(integration::maximum_samples<Coefficient>() >=
-             integration::maximum_samples<C>())
+  // requires(integration::maximum_samples<Coefficient>() >=
+  //          integration::maximum_samples<C>())
   {
     input_muliplier_ = source.input_muliplier();
     history_muliplier_ = source.history_multiplier();
     return *this;
   }
 
-  template <typename Scale> void set_cale(const Scale scale) noexcept {
+  template <typename Scale> void set_scale(const Scale scale) noexcept {
     input_muliplier_ =
         integration::scale_input_multiplier(scale, history_muliplier_);
+  }
+
+  template <typename Sample> void set_samples(const Sample samples) noexcept {
+    const auto s = scale();
+    history_muliplier_ = integration::history_multiplier(samples);
+    set_scale(s);
+  }
+
+  template <typename Sample, typename Scale>
+  void
+  set_samples_and_scale(const Sample samples,
+                        const Scale scale = static_cast<Scale>(1.0)) noexcept {
+    history_muliplier_ = integration::history_multiplier(samples);
+    set_scale(scale);
   }
 
   template <typename Sample>
@@ -233,12 +254,29 @@ struct integrator_h1 : integrator<Coefficient> {
   Sample history_ = 0;
 
   integrator_h1() noexcept = default;
+  template <typename SampleCount, typename Scale>
+  explicit integrator_h1(const SampleCount samples, const Scale scale) noexcept
+      : integrator<Coefficient>(samples, scale) {}
 
-  void integrate(const Sample &input) const noexcept {
+  template <typename SampleCount>
+  explicit integrator_h1(const SampleCount samples) noexcept
+      : integrator<Coefficient>(samples) {}
+
+  template <typename C>
+  explicit integrator_h1(const integrator<C> &source) noexcept
+      : integrator<Coefficient>(source) {}
+
+  template <typename C>
+  integrator_h1 &operator=(const integrator<C> &source) noexcept {
+    integrator<Coefficient>::operator=(source);
+    return *this;
+  }
+
+  void integrate(const Sample &input) noexcept {
     integrator<Coefficient>::integrate(history_, input);
   }
 
-  Sample integrate_and_get(const Sample &input) const noexcept {
+  Sample integrate_and_get(const Sample &input) noexcept {
     return integrator<Coefficient>::integrate_and_get(history_, input);
   }
 
@@ -252,11 +290,38 @@ struct integrator_h2 : integrator<Coefficient> {
 
   integrator_h2() noexcept = default;
 
+  template <typename SampleCount, typename Scale>
+  explicit integrator_h2(const SampleCount samples, const Scale scale) noexcept
+      : integrator<Coefficient>(samples, sqrt(scale)) {}
+
+  template <typename SampleCount>
+  explicit integrator_h2(const SampleCount samples) noexcept
+      : integrator<Coefficient>(samples) {}
+
+  template <typename C>
+  explicit integrator_h2(const integrator<C> &source) noexcept
+      : integrator<Coefficient>(source) {}
+
+  template <typename C>
+  integrator_h2 &operator=(const integrator<C> &source) noexcept {
+    integrator<Coefficient>::operator=(source);
+    return *this;
+  }
+
+  template <typename Scale> void set_scale(const Scale scale) noexcept {
+    integrator<Coefficient>::set_scale(sqrt(scale));
+  }
+
+  [[nodiscard]] Coefficient scale() const noexcept {
+    auto scale = integrator<Coefficient>::scale();
+    return scale * scale;
+  }
+
   void integrate(const Sample &input) noexcept {
     integrator<Coefficient>::integrate2(history1_, history2_, input);
   }
 
-  Sample integrate_and_get(const Sample &input) const noexcept {
+  Sample integrate_and_get(const Sample &input) noexcept {
     return integrator<Coefficient>::integrate2_and_get(history1_, history2_,
                                                        input);
   }
