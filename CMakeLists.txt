@@ -47,6 +47,8 @@ set(PROJECT_HEADERS
         src/include/audiofilter/filter.h
         src/include/audiofilter/frequency.h
         src/include/audiofilter/integration.h
+        src/include/audiofilter/envelopes.h
+        src/include/audiofilter/weighing.h
 )
 
 # Test target
@@ -67,6 +69,7 @@ set(TEST_ALL ${PROJECT_HEADERS}
         src/test/iir/iir_filter_equivalent_to_separate.cpp
         src/test/include/utils.h
         src/test/integrator_test.cpp
+        src/test/envelope-square-tests.cpp
 )
 
 if (Catch2_FOUND)

@@ -283,6 +283,14 @@ struct integrator_h1 : integrator<Coefficient> {
   void zero() { history_ = 0; }
 };
 
+/**
+ * A single integrator like integrator_h1 has an impulse response for the
+ * step 0-1 function that reaches the value (1 - 1/e) after the configured
+ * number of samples. A double integration takes a little longer ot get there
+ * by this factor.
+ */
+static constexpr double h2_samples_correction_factor = 2.1462;
+
 template <typename Coefficient, typename Sample>
 struct integrator_h2 : integrator<Coefficient> {
   Sample history1_ = 0;
