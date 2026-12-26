@@ -124,17 +124,37 @@ TEST_CASE("Scale of integrator is correct after new sample count",
              Catch::Matchers::WithinRel(new_scale, 1e-6));
 }
 
-TEST_CASE("Correction factor for integrator_h2 step response reaching (1 - 1/e)", "[integrators]") {
+TEST_CASE("Correction factor for integrator_h2 step 0-1 response reaching (1 - 1/e)", "[integrators]") {
   constexpr size_t samples = 10000;
+  constexpr double aim = 1.0 - 1.0 / M_E;
+
   integrator_h2 filter(samples);
   filter.zero();
-  const double aim = 1.0 - 1.0 / M_E;
   double y = 0;
+
   size_t count = 0;
   while (y < aim) {
     y = filter.integrate_and_get(1.0);
     count++;
   }
-  CHECK_THAT(audiofilter::h2_samples_correction_factor,
+  CHECK_THAT(audiofilter::integrator_h2_samples_correction_factor,
+             Catch::Matchers::WithinRel(static_cast<double>(count) / samples, 1.0 / (samples - 1)));
+}
+
+TEST_CASE("Correction factor for integrator_h2 step 1-0 response reaching 1/e", "[integrators]") {
+  constexpr size_t samples = 10000;
+  constexpr double aim = 1.0 / M_E;
+
+  integrator_h2 filter(samples);
+  filter.history1_ = 1.0;
+  filter.history2_ = 1.0;
+
+  double y = 1.0;
+  size_t count = 0;
+  while (y > aim) {
+    y = filter.integrate_and_get(0.0);
+    count++;
+  }
+  CHECK_THAT(audiofilter::integrator_h2_samples_correction_factor,
              Catch::Matchers::WithinRel(static_cast<double>(count) / samples, 1.0 / (samples - 1)));
 }

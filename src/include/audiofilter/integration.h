@@ -289,7 +289,7 @@ struct integrator_h1 : integrator<Coefficient> {
  * number of samples. A double integration takes a little longer ot get there
  * by this factor.
  */
-static constexpr double h2_samples_correction_factor = 2.1462;
+static constexpr double integrator_h2_samples_correction_factor = 2.1462;
 
 template <typename Coefficient, typename Sample>
 struct integrator_h2 : integrator<Coefficient> {
