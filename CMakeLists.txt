@@ -49,6 +49,7 @@ set(PROJECT_HEADERS
         src/include/audiofilter/integration.h
         src/include/audiofilter/envelopes.h
         src/include/audiofilter/weighing.h
+        src/include/audiofilter/circular_buffer.h
 )
 
 # Test target
@@ -82,3 +83,14 @@ if (Catch2_FOUND)
     target_compile_definitions(${TEST_PROJECT} PRIVATE IIR_BIQUAD_FALLBACK_DISABLE=true)
 
 endif ()
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(PIPEWIRE REQUIRED libpipewire-0.3)
+
+set(demo_project "background-music")
+add_executable(${demo_project} src/demo/background-music.cpp
+        src/demo/detection.h)
+target_include_directories(${demo_project} BEFORE PRIVATE src/include/ ${PIPEWIRE_INCLUDE_DIRS})
+target_compile_features(${demo_project} PUBLIC cxx_std_26)
+target_link_libraries(${demo_project} PUBLIC ${PIPEWIRE_LIBRARIES} stdc++ m)
+target_compile_definitions(${demo_project} PRIVATE AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT=true)

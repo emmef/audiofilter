@@ -25,6 +25,9 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
+#include <iostream>
+#endif
 
 namespace audiofilter {
 
@@ -68,9 +71,10 @@ struct perceptive_rms {
   static constexpr double full_loudness_window = 0.4; // seconds
 
   /**
-   * Peaks below a millisecond are barely registered in terms of loudness.
+   * Peaks below a millisecond are barely registered in terms of loudness,
+   * but can be important for detection purposes.
    */
-  static constexpr double peak = 1e-3; // seconds
+  static constexpr double peak = 1e-4; // seconds
 
   /**
    * Minimum relative size taken into account.
@@ -141,7 +145,7 @@ struct perceptive_rms {
      * @param sample_rate The sample rate.
      * @return \c true if the results were written (count >= 2)
      */
-    static bool write_to(const unsigned count,
+    static bool write_to(const size_t count,
                          window_and_weight *result,
                          const double sample_rate) {
       if (count < 2) {
@@ -149,14 +153,22 @@ struct perceptive_rms {
       }
       const double log_perceptive = log(full_loudness_window);
       const double log_peak = log(peak);
-      const double log_diff = (log_peak - log_perceptive) / (count - 1);;
-      const double perceptive_samples = sample_rate * full_loudness_window;
-      for (unsigned i = 0; i < count; i++) {
+      const double log_diff = (log_peak - log_perceptive) / (count - 1);
+#ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
+      std::cout << "perceptive_rms::spread(N=" << count << ", rate=" <<
+          sample_rate << "):" << std::endl;
+#endif
+      for (size_t i = 0; i < count; i++) {
         const double seconds = exp(log_perceptive + log_diff * i);
         result[i] = {
             std::max(1.0, std::round(sample_rate * seconds)),
             weight_for_seconds(seconds)
         };
+#ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
+        std::cout << "\t[" << i << "]: seconds=" << seconds << ", samples=" <<
+            result[i].sample_count() << ", weight=" << result[i].weight << std::endl;
+#endif
+
       }
       return true;
     }
@@ -168,7 +180,7 @@ struct perceptive_rms {
      * @return a vector with the results.
      */
     static std::vector<window_and_weight> get(
-        const unsigned count,
+        const size_t count,
         const double sample_rate) {
       if (count < 2) {
         return {};
@@ -186,7 +198,7 @@ struct perceptive_rms {
      * @param sample_rate The sample rate.
      * @return \c true if the results were written (count >= 2)
      */
-    template <unsigned count> requires (count >= 2)
+    template <size_t count> requires (count >= 2)
     static void write_to(
         std::array<window_and_weight, count> &result,
         const double sample_rate) {
@@ -199,7 +211,7 @@ struct perceptive_rms {
      * @param sample_rate The sample rate.
      * @return a vector with the results.
      */
-    template <unsigned count> requires (count >= 2)
+    template <size_t count> requires (count >= 2)
     static std::array<window_and_weight, count> get(
         const double sample_rate) {
       std::array<window_and_weight, count> result;

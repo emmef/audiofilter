@@ -130,7 +130,7 @@ struct root_integrated_multiple_square {
   std::array<integrator_h1<Coefficient, Sample>, N> integrator;
 
   Sample squared_envelope_squared(const Sample &squared_sample) {
-    const Coefficient max = integrator[0].integrate_and_get(squared_sample);
+    Coefficient max = integrator[0].integrate_and_get(squared_sample);
     for (unsigned i = 1; i < N; i++) {
       max = std::max(max, integrator[i].integrate_and_get(squared_sample));
     }
