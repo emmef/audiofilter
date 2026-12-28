@@ -23,6 +23,7 @@
  */
 
 #include <bit>
+#include <iterator>
 #include <type_traits>
 
 namespace audiofilter {
@@ -113,8 +114,7 @@ struct circular_mask {
    * @param index The index.
    */
   void set_next(Size &index) const noexcept {
-    ++index;
-    index &= mask_;
+    ++index &= mask_;
   }
 
   /**
@@ -124,7 +124,7 @@ struct circular_mask {
    * @param last The last iterator, exclusive.
    */
   template <std::forward_iterator Iterator>
-    requires(std::is_same_v<typename Iterator::value_type, Size>)
+    requires(std::same_as<std::iter_value_t<Iterator>, Size>)
   void set_next(Iterator first, Iterator last) const noexcept {
     for (auto it = first; it < last; ++it) {
       set_next(*it);
@@ -161,6 +161,34 @@ struct circular_mask {
     return write_index >= read_index ? write_index - read_index
                                      : write_index + mask_ - read_index + 1;
   }
+
+  /**
+   * Returns the read index to represent the number of samples between the write
+   * index.
+   *
+   * Note that zero and mask + 1 are treated equally.
+   * @param write The write index.
+   * @param difference The number of samples between writing and reading.
+   * @return The appropriate read index.
+   */
+  [[nodiscard]] Size get_read_for_difference(const Size &write, const Size difference) {
+    const auto used_difference = difference & mask_;
+    return write >= used_difference ? write - used_difference : write + (mask_ - difference + 1);
+  }
+
+  /**
+   * Sets the read index to represent the number of samples between the write
+   * index.
+   *
+   * Note that zero and mask + 1 are treated equally.
+   * @param read The read index to be updated.
+   * @param write The write index.
+   * @param difference The number of samples between writing and reading.
+   */
+  void set_read_for_difference(Size &read, const Size &write, const Size difference) {
+    read = get_read_for_difference(write, difference);
+  }
+
 
 private:
   Size mask_;

@@ -73,6 +73,7 @@ set(TEST_ALL ${PROJECT_HEADERS}
         src/test/include/utils.h
         src/test/integrator_test.cpp
         src/test/envelope-square-tests.cpp
+        src/test/circular-tests.cpp
 )
 
 if (Catch2_FOUND)
