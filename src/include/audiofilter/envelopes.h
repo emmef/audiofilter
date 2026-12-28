@@ -25,13 +25,35 @@
 #include <audiofilter/integration.h>
 
 namespace audiofilter {
+template <typename Sample> struct peak_hold {
+  size_t hold_samples;
+  Sample peak;
+  size_t countdown;
+
+  peak_hold() : hold_samples(0), peak(0), countdown(0) {}
+
+  explicit peak_hold(const size_t samples)
+      : hold_samples(samples), peak(0), countdown(0) {}
+
+  Sample envelope(const Sample &input) noexcept {
+    if (input > peak) {
+      peak = input;
+      countdown = hold_samples;
+      return input;
+    }
+    if (countdown > 0) {
+      countdown--;
+      return peak;
+    }
+    return (peak = input);
+  }
+};
 
 template <typename Coefficient, typename Sample = Coefficient>
 struct follow_smooth_release {
   integrator_h2<Coefficient, Sample> integrator;
 
-  follow_smooth_release() : integrator() {
-  }
+  follow_smooth_release() : integrator() {}
 
   Sample envelope(const Sample &sample) {
     if (sample > integrator.history1_) {
@@ -44,27 +66,13 @@ struct follow_smooth_release {
 
 template <typename Coefficient, typename Sample = Coefficient>
 struct smooth_with_hold {
+  peak_hold<Sample> peak;
   integrator_h2<Coefficient, Sample> integrator;
-  Sample peak;
-  size_t hold_samples;
-  size_t countdown;
-
-  smooth_with_hold() : integrator(), peak(0), hold_samples(1), countdown(0) {
-  }
 
   Sample envelope(const Sample &sample) {
-    if (sample > peak) {
-      peak = sample;
-      countdown = hold_samples;
-    } else if (countdown > 0) {
-      countdown--;
-    } else {
-      peak = sample;
-    }
-    return integrator.integrate_and_get(peak);
+    return integrator.integrate_and_get(peak.envelope(sample));
   }
 };
-
 
 /**
  * The root_integrated_square envelope reaches (1 - 1/e) quicker as the response
@@ -81,22 +89,21 @@ static constexpr double root_integrated_square_release_factor = 2.0;
 /**
  * Squares samples, and returns the square root for the integrated samples.
  *
- * Note that this will effectively half the attack integration time and double the release integration time.
+ * Note that this will effectively half the attack integration time and double
+ * the release integration time.
  *
  * @tparam Coefficient
  * @tparam Sample
  */
 template <typename Coefficient, typename Sample = Coefficient>
 struct root_integrated_square {
-  root_integrated_square() : integrator() {
-  }
+  root_integrated_square() : integrator() {}
 
-  explicit root_integrated_square(const double sample_count) : integrator(sample_count) {
-  }
+  explicit root_integrated_square(const double sample_count)
+      : integrator(sample_count) {}
 
-  root_integrated_square(const double sample_count, const double scale) : integrator(
-      sample_count, scale) {
-  }
+  root_integrated_square(const double sample_count, const double scale)
+      : integrator(sample_count, scale) {}
 
   integrator_h1<Coefficient, Sample> integrator;
 
@@ -111,21 +118,20 @@ struct root_integrated_square {
   Sample envelope(const Sample &sample) {
     return sqrt(squared_envelope(sample));
   }
-
 };
-
 
 /**
  * Returns the square root of the maximum value of several integrations of the s
  *
- * Note that this will effectively half the attack integration time and double the release integration time.
+ * Note that this will effectively half the attack integration time and double
+ * the release integration time.
  *
  * @tparam N
  * @tparam Coefficient
  * @tparam Sample
  */
 template <unsigned N, typename Coefficient, typename Sample = Coefficient>
-  requires (N > 1)
+  requires(N > 1)
 struct root_integrated_multiple_square {
   std::array<integrator_h1<Coefficient, Sample>, N> integrator;
 
@@ -148,4 +154,4 @@ struct root_integrated_multiple_square {
 
 
 } // namespace audiofilter
-#endif //AUDIOFILTER_ENVELOPES_H
+#endif // AUDIOFILTER_ENVELOPES_H

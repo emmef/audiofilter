@@ -157,8 +157,8 @@ int main() {
   detector_config config;
   app.detector_.set_sample_rate_and_config(
       44100,
-      config.with_hold_second(0.020).with_smooth_second(0.003).
-             with_slow_detection_seconds(2.0));
+      config.with_hold_second(0.040).with_smooth_second(0.01).
+             with_slow_detection_seconds(4.0));
 
   pw_init(nullptr, nullptr);
   app.loop = pw_main_loop_new(nullptr);

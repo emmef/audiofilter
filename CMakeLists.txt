@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.4)
+cmake_minimum_required(VERSION 4.2.3)
 project("audiofilter" VERSION 0.0.1 DESCRIPTION "Audio filter utilities header library (C++26)" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 26)
@@ -50,6 +50,8 @@ set(PROJECT_HEADERS
         src/include/audiofilter/envelopes.h
         src/include/audiofilter/weighing.h
         src/include/audiofilter/circular_buffer.h
+        src/include/audiofilter/average.h
+        src/include/audiofilter/circular.h
 )
 
 # Test target
