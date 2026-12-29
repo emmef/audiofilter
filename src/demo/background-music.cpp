@@ -44,7 +44,6 @@ static void print_rate(const App *app) {
     std::atomic_load_explicit(&barrier, std::memory_order_acquire);
     std::atomic_thread_fence(std::memory_order_acquire);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    std::cout << "Amplification: " << app->amplification_.load() << std::endl;
   }
   std::cout << "Bye!" << std::endl;
 }
