@@ -45,7 +45,7 @@ template <typename Sample> struct peak_hold {
       countdown--;
       return peak;
     }
-    return (peak = input);
+    return peak = input;
   }
 };
 

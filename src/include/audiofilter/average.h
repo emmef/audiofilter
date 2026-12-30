@@ -77,8 +77,10 @@ static constexpr Sum average_max_sample_value(const size_t max_sample_count) {
 template <typename Sum, typename Sample>
 static constexpr Sample
 average_validated_headroom(const Sample headroom_factor) {
-  return std::clamp(headroom_factor, static_cast<Sample>(1.0),
-                    static_cast<Sample>(std::numeric_limits<Sum>::max()));
+  static constexpr auto sample_unit = static_cast<Sample>(1.0);
+  static constexpr auto sample_max =
+      static_cast<Sample>(std::numeric_limits<Sum>::max());
+  return std::clamp(headroom_factor, sample_unit, sample_max);
 }
 
 /**
@@ -94,7 +96,7 @@ template <typename Sum, typename Sample>
   requires average_sum_type<Sum>
 static constexpr Sample average_get_scale(const size_t max_sample_count,
                                           const Sample headroom_factor) {
-  constexpr auto factor_epsilon = static_cast<Sample>(1.0) - std::numeric_limits<Sample>::epsilon();
+  static constexpr auto sample_unit = static_cast<Sample>(1.0);
   const auto max_value_sum = average_max_sample_value<Sum>(max_sample_count);
   if (max_value_sum == 0) {
     return 0;
@@ -104,7 +106,7 @@ static constexpr Sample average_get_scale(const size_t max_sample_count,
 
   auto factor = static_cast<Sample>(max_value_sum) / validated_headroom;
 
-  return factor >= 1.0 ? factor : 0;
+  return factor >= sample_unit ? factor : 0;
 }
 
 enum class average_result { OK, ELEMENT_COUNT, HEADROOM, SCALE };
@@ -170,7 +172,7 @@ struct moving_average_fp {
     sum_ = sample_value * elements();
   }
 
-  auto peek_average() const noexcept {
+  [[nodiscard]] auto peek_average() const noexcept {
     return out_factor * static_cast<Sample>(sum_);
   }
 

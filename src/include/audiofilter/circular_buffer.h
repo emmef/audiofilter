@@ -31,7 +31,7 @@ namespace audiofilter {
 
 template <typename Sample> struct circular_delay {
   static constexpr size_t max_size = std::numeric_limits<size_t>::max() / 2;
-  circular_mask<size_t> mask_;
+  circular_mask<> mask_;
 
   circular_delay() noexcept : read_(0), write_(0) {}
 
@@ -79,7 +79,7 @@ template <typename Sample> struct circular_delay {
     write_ = new_delay;
   }
 
-  const Sample &peek() const noexcept { return samples_[read_]; }
+  [[nodiscard]] const Sample &peek() const noexcept { return samples_[read_]; }
 
   Sample &poke() { return samples_[write_]; }
 

@@ -153,16 +153,17 @@ struct perceptive_rms {
       }
       const double log_perceptive = log(full_loudness_window);
       const double log_peak = log(peak);
-      const double log_diff = (log_peak - log_perceptive) / (count - 1);
+      const double log_diff = (log_peak - log_perceptive) / static_cast<double>(count - 1);
 #ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
       std::cout << "perceptive_rms::spread(N=" << count << ", rate=" <<
           sample_rate << "):" << std::endl;
 #endif
       for (size_t i = 0; i < count; i++) {
-        const double seconds = exp(log_perceptive + log_diff * i);
+        const double seconds = exp(log_perceptive + log_diff * static_cast<double>(i));
         result[i] = {
-            std::max(1.0, std::round(sample_rate * seconds)),
-            weight_for_seconds(seconds)
+            .samples =
+                         std::max(1.0, std::round(sample_rate * seconds)),
+            .weight = weight_for_seconds(seconds)
         };
 #ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
         std::cout << "\t[" << i << "]: seconds=" << seconds << ", samples=" <<

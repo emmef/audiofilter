@@ -40,12 +40,6 @@
 
 namespace audiofilter {
 
-#ifdef AUDIOFILTER_ARRAYS_FORCE_CHECK_ABORT_SET
-static constexpr bool force_check_abort = true;
-#else
-static constexpr bool force_check_abort = false;
-#endif
-
 enum class range_check { UNCHECKED, IGNORED, THROW };
 
 enum class index_base { ZERO, ONE };
@@ -102,31 +96,32 @@ static const value &get_at(const value *array,
                                                       range_check::THROW) {
   static const value ZERO = {0};
   static constexpr auto READ = "read from";
-
+#ifdef AUDIOFILTER_ARRAYS_FORCE_CHECK_ABORT_SET
   if constexpr (force_check_abort) {
     if (is_valid_index<size, count, base>(index)) {
       return array[actual_index<size, base>(index)];
     }
-    std::cerr << create_range_check_failure_message<size, count, base,
-                                                    category, READ>(index)
+    std::cerr << create_range_check_failure_message<size, count, base, category,
+                                                    READ>(index)
               << std::endl;
     abort();
+  }
+#else
+  if constexpr (acc == range_check::UNCHECKED) {
+    return array[actual_index<size, base>(index)];
   } else {
-    if constexpr (acc == range_check::UNCHECKED) {
+    if (is_valid_index<size, count, base>(index)) {
       return array[actual_index<size, base>(index)];
+    }
+    if constexpr (acc != range_check::THROW) {
+      return ZERO;
     } else {
-      if (is_valid_index<size, count, base>(index)) {
-        return array[actual_index<size, base>(index)];
-      }
-      if constexpr (acc != range_check::THROW) {
-        return ZERO;
-      } else {
-        throw std::range_error(
-            create_range_check_failure_message<size, count, base, category,
-                                               READ>(index));
-      }
+      throw std::range_error(
+          create_range_check_failure_message<size, count, base, category, READ>(
+              index));
     }
   }
+#endif
 }
 
 template <typename value, typename size, size count, index_base base,
@@ -136,28 +131,28 @@ static void set_at(value *array, const size index,
                    const value &new_value) noexcept(acc != range_check::THROW) {
   static constexpr auto WRITE = "writing to";
 
-  if constexpr (force_check_abort) {
+#ifdef AUDIOFILTER_ARRAYS_FORCE_CHECK_ABORT_SET
+  if (is_valid_index<size, count, base>(index)) {
+    array[actual_index<size, base>(index)] = new_value;
+  } else {
+    std::cerr << create_range_check_failure_message<size, count, base, category,
+                                                    WRITE>(index)
+              << std::endl;
+    abort();
+  }
+#else
+  if constexpr (acc == range_check::UNCHECKED) {
+    array[actual_index<size, base>(index)] = new_value;
+  } else {
     if (is_valid_index<size, count, base>(index)) {
       array[actual_index<size, base>(index)] = new_value;
-    } else {
-      std::cerr << create_range_check_failure_message<size, count, base,
-                                                      category, WRITE>(index)
-                << std::endl;
-      abort();
-    }
-  } else {
-    if constexpr (acc == range_check::UNCHECKED) {
-      array[actual_index<size, base>(index)] = new_value;
-    } else {
-      if (is_valid_index<size, count, base>(index)) {
-        array[actual_index<size, base>(index)] = new_value;
-      } else if constexpr (acc == range_check::THROW) {
-        throw std::range_error(
-            create_range_check_failure_message<size, count, base, category,
-                                               WRITE>(index));
-      }
+    } else if constexpr (acc == range_check::THROW) {
+      throw std::range_error(
+          create_range_check_failure_message<size, count, base, category,
+                                             WRITE>(index));
     }
   }
+#endif
 }
 
 template <typename value, typename size, size count, index_base base,
@@ -166,8 +161,7 @@ template <typename value, typename size, size count, index_base base,
 static const value &get_at(const std::array<value, count> &array,
                            const size index) noexcept(acc !=
                                                       range_check::THROW) {
-  return get_at<value, size, count, base, acc, category>(array.begin(),
-                                                              index);
+  return get_at<value, size, count, base, acc, category>(array.begin(), index);
 }
 
 template <typename value, typename size, size count, index_base base,
@@ -175,8 +169,8 @@ template <typename value, typename size, size count, index_base base,
   requires(is_index<size>)
 static void set_at(std::array<value, count> &array, const size index,
                    const value &new_value) noexcept(acc != range_check::THROW) {
-  return set_at<value, size, count, base, acc, category>(array.begin(),
-                                                              index, new_value);
+  return set_at<value, size, count, base, acc, category>(array.begin(), index,
+                                                         new_value);
 }
 
 template <typename value, size_t count, index_base base, range_check check,
@@ -209,8 +203,8 @@ struct checked_array {
   }
 
   template <typename T, range_check acc, range_check_name cat>
-  checked_array &operator=(
-      const checked_array<T, count, base, acc, cat> &source) noexcept {
+  checked_array &
+  operator=(const checked_array<T, count, base, acc, cat> &source) noexcept {
     auto output = array.begin();
     for (const auto &in : source.array) {
       *output++ = in;
@@ -218,16 +212,15 @@ struct checked_array {
     return *this;
   }
 
-  const value &get(const size_t index) const
+  [[nodiscard]] const value &get(const size_t index) const
       noexcept(check != range_check::THROW) {
-    return get_at<value, size_t, count, base, check, category>(array,
-                                                                    index);
+    return get_at<value, size_t, count, base, check, category>(array, index);
   }
 
   void set(const size_t index,
            const value &new_value) noexcept(check != range_check::THROW) {
     set_at<value, size_t, count, base, check, category>(array, index,
-                                                             new_value);
+                                                        new_value);
   }
 
   const value &operator[](const size_t index) const noexcept {
