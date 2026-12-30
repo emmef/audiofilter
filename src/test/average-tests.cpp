@@ -28,7 +28,7 @@ template <typename Sum>
 struct value_scenario {
   Sum count;
 
-  Sum expected() const noexcept {
+  [[nodiscard]] Sum expected() const noexcept {
     return std::numeric_limits<Sum>::max() / (count + 1);
   }
 };
@@ -121,7 +121,7 @@ struct factor_scenario {
   Sum count;
   double headroom;
 
-  double expected() const noexcept {
+  [[nodiscard]] double expected() const noexcept {
     const auto max_value_sum =
         audiofilter::average_max_sample_value<Sum>(count);
     if (max_value_sum == 0) {
@@ -145,8 +145,6 @@ TEST_CASE("Average scale factors for u_int64_t", "[average]") {
       factor_scenario<u_int64_t>{423742, 7.0},  //
       factor_scenario<u_int64_t>{423742, 1e64}  //
   );
-  const auto average_max_sample_value =
-      audiofilter::average_max_sample_value<u_int64_t>(s.count);
   const auto actual =
       audiofilter::average_get_scale<u_int64_t>(s.count, s.headroom);
   REQUIRE(actual == s.expected());
@@ -159,8 +157,6 @@ TEST_CASE("Average scale factors for int64_t", "[average]") {
       factor_scenario<int64_t>{8423742, 2.0}, //
       factor_scenario<int64_t>{423742, 7.0},  //
       factor_scenario<int64_t>{423742, 1e63});
-  const auto average_max_sample_value =
-      audiofilter::average_max_sample_value<int64_t>(s.count);
   const auto actual =
       audiofilter::average_get_scale<int64_t>(s.count, s.headroom);
   REQUIRE(actual == s.expected());
@@ -171,18 +167,20 @@ TEST_CASE("Moving average FP init test", "[average]") {
   using average = audiofilter::moving_average_fp<float, Sum>;
   const average ma1;
 
-  REQUIRE(ma1.elements() == average::default_max_elements);
-  REQUIRE(ma1.headroom() == 1.0);
+  REQUIRE(ma1.max_elements() == average::default_elements);
+  REQUIRE(ma1.input_divider() == 1);
 
   const average ma2(std::numeric_limits<Sum>::max(), 2.0);
 
-  REQUIRE(ma2.elements() == std::numeric_limits<Sum>::max());
-  REQUIRE(ma2.headroom() == 1.0);
+  REQUIRE(ma2.max_elements() == 16);
+  REQUIRE(ma2.elements() == 16);
+  REQUIRE(ma2.input_divider() == 2);
 
   const average ma3(19, 0);
 
+  REQUIRE(ma3.max_elements() == 32);
   REQUIRE(ma3.elements() == 19);
-  REQUIRE(ma3.headroom() == 1.0);
+  REQUIRE(ma3.input_divider() == 1);
 }
 
 TEST_CASE("Moving average step 0-1 test", "[average]") {

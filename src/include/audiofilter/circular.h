@@ -24,9 +24,23 @@
 
 #include <bit>
 #include <iterator>
+#include <limits>
 #include <type_traits>
 
 namespace audiofilter {
+
+template <typename Size>
+concept circular_size_type =
+    std::is_integral_v<Size> && std::is_arithmetic_v<Size> &&
+    std::is_unsigned_v<Size> && !std::is_same_v<Size, bool>;
+
+template <typename Size = size_t>
+  requires(circular_size_type<Size>)
+static constexpr Size circular_maximum_elements() noexcept {
+  static constexpr auto one = static_cast<Size>(1);
+  static constexpr auto two = static_cast<Size>(2);
+  return one + std::numeric_limits<Size>::max() / two;
+}
 
 /**
  * Returns the capacity needed to construct a mask-wrapped circular buffer
@@ -39,10 +53,9 @@ namespace audiofilter {
  * exceed the possible size.
  */
 template <typename Size = size_t>
-  requires(std::is_integral_v<Size> && std::is_arithmetic_v<Size>)
+  requires(circular_size_type<Size>)
 static constexpr Size circular_get_capacity(const Size elements) noexcept {
-  const auto ceiling = std::bit_ceil(elements);
-  return ceiling >= elements ? ceiling : 0;
+  return elements > circular_maximum_elements<Size>() ? 1 : std::bit_ceil(elements);
 }
 
 /**
@@ -55,10 +68,9 @@ static constexpr Size circular_get_capacity(const Size elements) noexcept {
  * @return The mask, which is always zero or a power of two minus one.
  */
 template <typename Size = size_t>
-  requires(std::is_integral_v<Size> && std::is_arithmetic_v<Size>)
+  requires(circular_size_type<Size>)
 static constexpr size_t circular_get_mask(const Size elements) noexcept {
-  const auto ceiling = std::bit_ceil(elements);
-  return ceiling >= elements ? ceiling - 1 : 0;
+  return elements <= circular_maximum_elements<Size>() ? std::bit_ceil(elements) -  static_cast<Size>(1) : 0;
 }
 
 /**
@@ -70,7 +82,7 @@ static constexpr size_t circular_get_mask(const Size elements) noexcept {
  * @tparam Size Type that indicates sizes or counts.
  */
 template <typename Size = size_t>
-  requires(std::is_integral_v<Size> && std::is_arithmetic_v<Size>)
+  requires(circular_size_type<Size>)
 struct circular_mask {
   /**
    * Creates a space that can contain exactly 1 element.
@@ -113,9 +125,7 @@ struct circular_mask {
    *
    * @param index The index.
    */
-  void set_next(Size &index) const noexcept {
-    ++index &= mask_;
-  }
+  void set_next(Size &index) const noexcept { ++index &= mask_; }
 
   /**
    * Sets the next values for the provided \c indices inside the space.
@@ -171,9 +181,12 @@ struct circular_mask {
    * @param difference The number of samples between writing and reading.
    * @return The appropriate read index.
    */
-  [[nodiscard]] Size get_read_for_difference(const Size &write, const Size difference) {
+  [[nodiscard]] Size
+  get_read_for_difference(const Size &write,
+                          const Size difference) const noexcept {
     const auto used_difference = difference & mask_;
-    return write >= used_difference ? write - used_difference : write + (mask_ - difference + 1);
+    return write >= used_difference ? write - used_difference
+                                    : write + (mask_ - difference + 1);
   }
 
   /**
@@ -185,10 +198,10 @@ struct circular_mask {
    * @param write The write index.
    * @param difference The number of samples between writing and reading.
    */
-  void set_read_for_difference(Size &read, const Size &write, const Size difference) {
+  void set_read_for_difference(Size &read, const Size &write,
+                               const Size difference) const noexcept {
     read = get_read_for_difference(write, difference);
   }
-
 
 private:
   Size mask_;
