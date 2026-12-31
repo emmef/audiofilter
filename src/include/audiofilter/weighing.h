@@ -52,9 +52,7 @@ struct window_and_weight {
     return sample_count(samples);
   }
 
-  explicit operator size_t() const noexcept {
-    return sample_count(samples);
-  }
+  explicit operator size_t() const noexcept { return sample_count(samples); }
 };
 
 /**
@@ -71,10 +69,9 @@ struct perceptive_rms {
   static constexpr double full_loudness_window = 0.4; // seconds
 
   /**
-   * Peaks below a millisecond are barely registered in terms of loudness,
-   * but can be important for detection purposes.
+   * Peaks below a millisecond are barely registered in terms of loudness.
    */
-  static constexpr double peak = 1e-4; // seconds
+  static constexpr double peak = 1e-3; // seconds
 
   /**
    * Minimum relative size taken into account.
@@ -137,41 +134,79 @@ struct perceptive_rms {
    * returned as such.
    */
   struct spread {
+    struct generator {
+      generator(const size_t steps, const double rate,
+                const double peak = perceptive_rms::peak)
+          : rate_(rate), steps_(std::max(1zu, steps)),
+            log_perceptive_(std::log(full_loudness_window)),
+            log_diff_((log_peak(peak) - log_perceptive_) /
+                      step_divider(steps_)) {}
+
+      [[nodiscard]] size_t steps() const noexcept { return steps_; }
+
+      [[nodiscard]] window_and_weight get(const size_t at) const noexcept {
+        const auto i = static_cast<double>(at < steps_ ? at : steps_ - 1zu);
+        const auto seconds =
+            std::exp(log_perceptive_ + log_diff_ * static_cast<double>(i));
+
+        return {.samples = std::max(1.0, std::round(rate_ * seconds)),
+                .weight = weight_for_seconds(seconds)};
+      }
+
+    private:
+      const double rate_;
+      const size_t steps_;
+      double log_perceptive_;
+      double log_diff_;
+
+      static double log_peak(const double peak) noexcept {
+        return std::log(std::clamp(peak, 0.1 * perceptive_rms::peak,
+                                   perceptive_rms::full_loudness_window));
+      }
+
+      static double step_divider(const size_t steps) noexcept {
+        return static_cast<double>(std::max(1zu, steps - 1zu));
+      }
+    };
+
     /**
-     * Writes the calculation results to an array of at least size 2.
-     *
-     * @param count Number of windows to calculate that must be at least 2.
-     * @param result The array that results will be written to.
+     * Writes the calculation results to storage of at least size 1.
+     * @param first Start of the storage.
+     * @param last End of the storage, exclusive.
      * @param sample_rate The sample rate.
-     * @return \c true if the results were written (count >= 2)
+     * @param peak The smallest detection, defaults to peak.
+     * @return \c true if the results were written (count >= 1)
      */
-    static bool write_to(const size_t count,
-                         window_and_weight *result,
-                         const double sample_rate) {
-      if (count < 2) {
+    template <std::forward_iterator Iterator>
+      requires(std::same_as<std::iter_value_t<Iterator>, window_and_weight>)
+    static bool write_to(Iterator first, Iterator last,
+                         const double sample_rate, const double peak = perceptive_rms::peak) {
+      const auto count = std::distance(first, last);
+      if (count < 1) {
         return false;
       }
-      const double log_perceptive = log(full_loudness_window);
-      const double log_peak = log(peak);
-      const double log_diff = (log_peak - log_perceptive) / static_cast<double>(count - 1);
-#ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
-      std::cout << "perceptive_rms::spread(N=" << count << ", rate=" <<
-          sample_rate << "):" << std::endl;
-#endif
-      for (size_t i = 0; i < count; i++) {
-        const double seconds = exp(log_perceptive + log_diff * static_cast<double>(i));
-        result[i] = {
-            .samples =
-                         std::max(1.0, std::round(sample_rate * seconds)),
-            .weight = weight_for_seconds(seconds)
-        };
-#ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
-        std::cout << "\t[" << i << "]: seconds=" << seconds << ", samples=" <<
-            result[i].sample_count() << ", weight=" << result[i].weight << std::endl;
-#endif
-
+      const generator gen(count, sample_rate, peak);
+      size_t i = 0;
+      for (auto it = first; it < last; ++it) {
+        *it = gen.get(i++);
       }
       return true;
+    }
+
+    template <std::forward_iterator Iterator>
+      requires(std::same_as<std::iter_value_t<Iterator>, window_and_weight>)
+    static void print_results(const Iterator first, const Iterator last, const double sample_rate) noexcept {
+#ifdef AUDIOFILTER_WEIGH_SPREAD_DEBUG_PRINT
+      size_t n = 0;
+
+      for (auto it = first; it < last; ++it) {
+        const auto result = *it;
+        std::cout << "perceptive_rms::spread(rate=" << sample_rate << "):" << std::endl;
+        std::cout << "\t[" << (++n) << "]: seconds=" << (result.samples / sample_rate)
+                  << ", samples=" << result.sample_count()
+                  << ", weight=" << result.weight << std::endl;
+      }
+#endif
     }
 
     /**
@@ -180,14 +215,13 @@ struct perceptive_rms {
      * @param sample_rate The sample rate.
      * @return a vector with the results.
      */
-    static std::vector<window_and_weight> get(
-        const size_t count,
-        const double sample_rate) {
-      if (count < 2) {
+    static std::vector<window_and_weight> get(const size_t count,
+                                              const double sample_rate) {
+      if (count < 1) {
         return {};
       }
       std::vector<window_and_weight> result(count);
-      write_to(count, result.data(), sample_rate);
+      write_to(result.begin(), result.end(), sample_rate);
       return result;
     }
 
@@ -199,11 +233,11 @@ struct perceptive_rms {
      * @param sample_rate The sample rate.
      * @return \c true if the results were written (count >= 2)
      */
-    template <size_t count> requires (count >= 2)
-    static void write_to(
-        std::array<window_and_weight, count> &result,
-        const double sample_rate) {
-      write_to(count, result.data(), sample_rate);
+    template <size_t count>
+      requires(count >= 2)
+    static void write_to(std::array<window_and_weight, count> &result,
+                         const double sample_rate) {
+      write_to(result.begin(), result.end(), sample_rate);
     }
 
     /**
@@ -212,9 +246,9 @@ struct perceptive_rms {
      * @param sample_rate The sample rate.
      * @return a vector with the results.
      */
-    template <size_t count> requires (count >= 2)
-    static std::array<window_and_weight, count> get(
-        const double sample_rate) {
+    template <size_t count>
+      requires(count >= 2)
+    static std::array<window_and_weight, count> get(const double sample_rate) {
       std::array<window_and_weight, count> result;
       write_to(result, sample_rate);
       return result;
@@ -223,4 +257,4 @@ struct perceptive_rms {
   };
 };
 } // namespace audiofilter
-#endif //AUDIOFILTER_WEIGHING_H
+#endif // AUDIOFILTER_WEIGHING_H
